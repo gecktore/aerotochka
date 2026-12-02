@@ -1,0 +1,11 @@
+# Приложение
+fastapi==0.162.7
+uvicorn[standard]==0.54.0
+pydantic==2.14.3
+email-validator==2.3.0
+SQLAlchemy==2.1.8
+alembic==1.20.1
+
+# Тесты
+pytest==9.2.0
+httpx==0.28.1

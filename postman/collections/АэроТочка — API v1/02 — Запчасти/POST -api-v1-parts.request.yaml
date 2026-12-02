@@ -1,0 +1,24 @@
+$kind: http-request
+name: POST /api/v1/parts
+description: Создать запчасть. Можно сразу указать drone_id либо null.
+url: "{{baseUrl}}/api/v1/parts"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Пропеллеры 6030, комплект 4 шт.",
+      "purpose": "fpv",
+      "price": 59000,
+      "drone_id": null
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('partId', data['id']);
+    language: text/javascript
+order: 1000

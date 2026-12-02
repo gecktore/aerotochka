@@ -1,0 +1,18 @@
+$kind: http-request
+name: POST /api/v1/drones/{{droneId}}/purchase
+description: Купить дрон. Проверяется наличие подходящей действующей лицензии покупателя.
+url: "{{baseUrl}}/api/v1/drones/{{droneId}}/purchase"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "customer_id": "{{customerId}}"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 6000

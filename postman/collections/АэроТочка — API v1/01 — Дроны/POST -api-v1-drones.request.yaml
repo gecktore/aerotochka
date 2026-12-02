@@ -1,0 +1,30 @@
+$kind: http-request
+name: POST /api/v1/drones
+description: Создать дрон. Сервер сам назначает id и статус in_stock.
+url: "{{baseUrl}}/api/v1/drones"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "sku": "DJI-MINI4-0001",
+      "name": "DJI Mini 4 Pro",
+      "manufacturer": "DJI",
+      "purpose": "camera",
+      "rank": "PILOT",
+      "weight_g": 249,
+      "max_flight_time_min": 34,
+      "max_range_m": 20000,
+      "has_camera": true,
+      "price": 8999000
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('droneId', data['id']);
+    language: text/javascript
+order: 1000

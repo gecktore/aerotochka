@@ -1,0 +1,1516 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQLAlchemy и Alembic: мини-справочник</title>
+<style>
+:root {
+  --paper: #ffffff;
+  --ink: #1d2533;
+  --muted: #5a6474;
+  --rule: #dbe0e8;
+  --soft: #f3f5f8;
+  --accent: #2d58b0;
+  --accent-soft: #e8eefa;
+  --card-line: #c9d6ef;
+  --ok: #2b7a4b;    --ok-bg: #edf7f0;
+  --warn: #9a6b00;  --warn-bg: #fff6dc;
+  --bad: #b23a3a;   --bad-bg: #fdeeee;
+  --code-bg: #f4f6f9;
+  --c-kw: #7a3db8; --c-str: #2b7a4b; --c-com: #7a8494; --c-num: #b0551c;
+  --c-type: #2d58b0; --c-deco: #0f7c86;
+  --serif: "Charter", "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #14181f; --ink: #e3e7ee; --muted: #9aa4b4; --rule: #2c3442; --soft: #1b212b;
+    --accent: #8cb0f5; --accent-soft: #1e2a42; --card-line: #2b3a57;
+    --ok: #6fcf97; --ok-bg: #16281f; --warn: #e6c15a; --warn-bg: #2a2412; --bad: #f08a8a; --bad-bg: #2e1919;
+    --code-bg: #1a1f28;
+    --c-kw: #c99bf2; --c-str: #8fd6a4; --c-com: #7f8899; --c-num: #f0a46c; --c-type: #8cb0f5; --c-deco: #6cd0d8;
+  }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 17px/1.6 var(--sans);
+  -webkit-text-size-adjust: 100%;
+}
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
+/* ---------- layout ---------- */
+.layout { display: grid; grid-template-columns: 1fr; max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 1000px) {
+  .layout { grid-template-columns: 250px minmax(0, 1fr); gap: 56px; padding: 0 32px; }
+}
+main { min-width: 0; max-width: 780px; padding-bottom: 96px; }
+
+/* ---------- toc ---------- */
+.toc { font-size: 15px; line-height: 1.4; }
+.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: t; }
+.toc li { counter-increment: t; }
+.toc a { display: grid; grid-template-columns: 1.8em 1fr auto; gap: 4px; padding: 6px 8px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.toc a::before { content: counter(t); color: var(--muted); font-variant-numeric: tabular-nums; }
+.toc a:hover { background: var(--soft); }
+.toc a.active { background: var(--accent-soft); color: var(--accent); }
+.toc .min { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.toc .opt { color: var(--muted); }
+.toc-desktop { display: none; }
+@media (min-width: 1000px) {
+  .toc-desktop { display: block; position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 32px 0; }
+  .toc-desktop h2 { font: 600 15px/1.3 var(--sans); color: var(--muted); margin: 0 0 10px 8px; }
+  .toc-mobile { display: none; }
+}
+.toc-mobile { margin: 0 0 32px; border: 1px solid var(--rule); border-radius: 8px; }
+.toc-mobile summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+.toc-mobile ol { padding: 0 6px 8px; }
+
+/* ---------- hero ---------- */
+.hero { margin: 40px 0 36px; padding-bottom: 24px; border-bottom: 2px solid var(--accent); }
+.hero h1 { font: 700 clamp(30px, 6.4vw, 44px)/1.12 var(--serif); margin: 0 0 12px; letter-spacing: -0.01em; }
+.hero p { margin: 0; max-width: 62ch; font-size: 18px; color: var(--muted); }
+
+/* ---------- typography ---------- */
+section { padding-top: 24px; }
+h2 { font: 700 clamp(25px, 4.4vw, 31px)/1.2 var(--serif); margin: 48px 0 6px; letter-spacing: -0.005em; }
+h2 .n { color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 0.3em; }
+.sec-meta { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+.badge { display: inline-block; font-size: 13px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--rule); color: var(--muted); margin-left: 6px; }
+h3 { font: 700 20px/1.3 var(--serif); margin: 34px 0 8px; }
+p, ul, ol { margin: 0 0 16px; }
+li { margin-bottom: 6px; }
+main p, main li { max-width: 70ch; }
+strong { font-weight: 650; }
+code { font: 0.88em/1.4 var(--mono); background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+:not(pre) > code { overflow-wrap: anywhere; }
+kbd { font: 0.85em var(--mono); border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
+
+pre {
+  margin: 0 0 20px; padding: 14px 16px; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px;
+  overflow-x: auto; font: 14px/1.55 var(--mono); tab-size: 4;
+}
+pre code { background: none; padding: 0; font: inherit; }
+.file { display: block; font: 13px/1 var(--mono); color: var(--muted); margin: 0 0 6px; }
+.k { color: var(--c-kw); } .s { color: var(--c-str); } .c { color: var(--c-com); font-style: italic; }
+.d { color: var(--c-num); } .t { color: var(--c-type); } .at { color: var(--c-deco); }
+
+/* ---------- callouts ---------- */
+.note { border-left: 4px solid; border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 0 0 20px; }
+.note p:last-child, .note ul:last-child, .note pre:last-child { margin-bottom: 0; }
+.note .title { font-weight: 700; display: block; margin-bottom: 4px; }
+.note.ok { border-color: var(--ok); background: var(--ok-bg); } .note.ok .title { color: var(--ok); }
+.note.warn { border-color: var(--warn); background: var(--warn-bg); } .note.warn .title { color: var(--warn); }
+.note.bad { border-color: var(--bad); background: var(--bad-bg); } .note.bad .title { color: var(--bad); }
+.note pre { background: var(--paper); }
+
+/* ---------- tables ---------- */
+.table-wrap { overflow-x: auto; margin: 0 0 20px; border: 1px solid var(--rule); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+tr:last-child td { border-bottom: 0; }
+th { background: var(--soft); font-weight: 650; }
+td code, th code { white-space: nowrap; }
+.pro { color: var(--ok); } .con { color: var(--bad); }
+
+@media (max-width: 639px) {
+  table.stack thead { display: none; }
+  table.stack tr { display: block; border-bottom: 1px solid var(--rule); padding: 8px 0; }
+  table.stack tr:last-child { border-bottom: 0; }
+  table.stack td { display: block; border: 0; padding: 3px 14px; }
+  table.stack td:first-child { font-weight: 650; }
+  table.stack td code { white-space: normal; word-break: break-word; }
+  table.stack td[data-label]::before { content: attr(data-label); display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+  table.stack td[data-label=""]::before { content: none; }
+}
+
+/* ---------- pros / cons ---------- */
+.pc { display: grid; grid-template-columns: 1fr; gap: 12px; margin: 0 0 20px; }
+@media (min-width: 640px) { .pc { grid-template-columns: 1fr 1fr; } }
+.pc > div { border: 1px solid var(--rule); border-radius: 8px; padding: 12px 16px; }
+.pc h4 { margin: 0 0 6px; font-size: 15px; }
+.pc ul { margin: 0; padding-left: 20px; font-size: 15px; }
+.pc .plus h4 { color: var(--ok); } .pc .minus h4 { color: var(--bad); }
+
+/* ---------- diagram ---------- */
+figure { margin: 0 0 24px; }
+figure svg { width: 100%; min-width: 620px; height: auto; display: block; }
+.fig-scroll { overflow-x: auto; }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.er-box { fill: var(--paper); stroke: var(--ink); stroke-width: 1.2; }
+.er-head { fill: var(--accent-soft); stroke: var(--ink); stroke-width: 1.2; }
+.er-title { font: 700 14px var(--mono); fill: var(--ink); }
+.er-row { font: 12.5px var(--mono); fill: var(--ink); }
+.er-tag { font: 600 10.5px var(--sans); fill: var(--accent); }
+.er-line { fill: none; stroke: var(--accent); stroke-width: 1.6; }
+.er-card { font: 700 13px var(--sans); fill: var(--accent); }
+.ix-line { stroke: var(--rule); stroke-width: 1.2; }
+.ix-hl { fill: var(--accent); font-weight: 700; }
+
+footer { color: var(--muted); font-size: 14px; border-top: 1px solid var(--rule); padding-top: 16px; margin-top: 64px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<aside class="toc toc-desktop" aria-label="Содержание">
+  <h2>Содержание</h2>
+  <ol id="toc-list">
+    <li><a href="#db"><span>БД за 10 минут</span><span class="min">8 мин</span></a></li>
+    <li><a href="#norm"><span>Нормализация на пальцах</span><span class="min">5 мин</span></a></li>
+    <li><a href="#orm"><span>Что такое ORM</span><span class="min">4 мин</span></a></li>
+    <li><a href="#connect"><span>Подключение</span><span class="min">6 мин</span></a></li>
+    <li><a href="#models"><span>Модели</span><span class="min">10 мин</span></a></li>
+    <li><a href="#queries"><span>Запросы</span><span class="min">15 мин</span></a></li>
+    <li><a href="#loading"><span>Связи в async</span><span class="min">7 мин</span></a></li>
+    <li><a href="#tx"><span>Транзакции</span><span class="min">5 мин</span></a></li>
+    <li><a href="#pydantic"><span>ORM и Pydantic</span><span class="min">4 мин</span></a></li>
+    <li><a href="#layers"><span class="opt">Где держать код с БД</span><span class="min">5 мин</span></a></li>
+    <li><a href="#alembic"><span>Alembic</span><span class="min">10 мин</span></a></li>
+    <li><a href="#tests"><span class="opt">БД в тестах</span><span class="min">5 мин</span></a></li>
+    <li><a href="#links"><span>Ссылки</span><span class="min">1 мин</span></a></li>
+  </ol>
+</aside>
+
+<main>
+
+<header class="hero">
+  <h1>SQLAlchemy и Alembic</h1>
+  <p>Мини-справочник: как подключить базу данных к FastAPI, описать таблицы классами, писать запросы и менять схему через миграции. Асинхронно, на SQLite.</p>
+</header>
+
+<details class="toc toc-mobile">
+  <summary>Содержание</summary>
+  <ol id="toc-list-mobile"></ol>
+</details>
+
+<div class="note warn">
+  <span class="title">Примеры — на библиотеке, задание — на магазине</span>
+  <p>Все примеры в справочнике про библиотеку: авторы, книги, жанры, читатели, выдачи. Это сделано специально. Переносите в свой проект идеи и приёмы, а не код целиком: модели магазина вам нужно спроектировать самим, и на приёмке спросят, почему они устроены именно так.</p>
+</div>
+
+<!-- ============ 1 ============ -->
+<section id="db">
+<h2><span class="n">1</span>БД за 10 минут</h2>
+<p class="sec-meta">≈ 8 минут. Без этого раздела ORM будет непонятна</p>
+
+<p><strong>Реляционная база данных</strong> — это набор таблиц, связанных между собой. Если провести параллель с Python: таблица похожа на класс, строка — на объект этого класса, столбец — на атрибут с жёстко заданным типом.</p>
+
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>id</th><th>name</th><th>bio</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Пушкин</td><td>Поэт, прозаик</td></tr>
+<tr><td>2</td><td>Гоголь</td><td><em>NULL</em></td></tr>
+</tbody></table></div>
+<p>Это таблица <code>authors</code>. В ней две строки (два автора) и три столбца. <code>NULL</code> значит «значения нет» — это не пустая строка и не ноль, а именно отсутствие данных.</p>
+
+<h3>Ключи</h3>
+<p><strong>Первичный ключ (primary key, PK)</strong> — столбец, который однозначно определяет строку. Обычно это <code>id</code>: целое число, которое база сама увеличивает при каждой вставке. Двух строк с одинаковым PK быть не может.</p>
+<p><strong>Внешний ключ (foreign key, FK)</strong> — столбец, который ссылается на первичный ключ другой таблицы. У книги есть <code>author_id</code>, и в нём лежит <code>id</code> автора. База проверяет, что такой автор существует: книгу с <code>author_id = 999</code> вставить не получится, если автора 999 нет.</p>
+
+<h3>Связи между таблицами</h3>
+<ul>
+<li><strong>Один ко многим (1:N)</strong>. У автора много книг, у книги один автор. Внешний ключ всегда живёт на стороне «многих»: <code>books.author_id</code>, а не список книг в таблице авторов.</li>
+<li><strong>Многие ко многим (N:M)</strong>. У книги несколько жанров, в жанре много книг. Одним внешним ключом это не выразить, нужна промежуточная таблица <code>book_genre</code> с парами <code>(book_id, genre_id)</code>.</li>
+<li><strong>Один к одному (1:1)</strong>. Встречается редко: например, отдельная таблица с паспортными данными читателя. Делается как 1:N, но внешний ключ дополнительно помечают уникальным.</li>
+</ul>
+
+<figure>
+<div class="fig-scroll">
+<svg viewBox="0 0 790 430" role="img" aria-labelledby="er-title er-desc">
+  <title id="er-title">Схема базы данных библиотеки</title>
+  <desc id="er-desc">Таблицы authors, books, genres, book_genre, readers и loans. Автор связан с книгами один ко многим, книги с жанрами многие ко многим через book_genre, книги и читатели связаны с выдачами loans один ко многим.</desc>
+  <!-- authors -->
+  <rect class="er-box" x="20" y="20" width="190" height="104" rx="4"/>
+  <rect class="er-head" x="20" y="20" width="190" height="30" rx="4"/>
+  <text class="er-title" x="32" y="40">authors</text>
+  <text class="er-row" x="32" y="67">id</text><text class="er-tag" x="180" y="67">PK</text>
+  <text class="er-row" x="32" y="89">name</text>
+  <text class="er-row" x="32" y="111">bio</text>
+  <!-- books -->
+  <rect class="er-box" x="285" y="20" width="190" height="192" rx="4"/>
+  <rect class="er-head" x="285" y="20" width="190" height="30" rx="4"/>
+  <text class="er-title" x="297" y="40">books</text>
+  <text class="er-row" x="297" y="67">id</text><text class="er-tag" x="445" y="67">PK</text>
+  <text class="er-row" x="297" y="89">title</text>
+  <text class="er-row" x="297" y="111">isbn</text><text class="er-tag" x="445" y="111">UQ</text>
+  <text class="er-row" x="297" y="133">year</text>
+  <text class="er-row" x="297" y="155">copies</text>
+  <text class="er-row" x="297" y="177">author_id</text><text class="er-tag" x="445" y="177">FK</text>
+  <text class="er-row" x="297" y="199">created_at</text>
+  <!-- genres -->
+  <rect class="er-box" x="550" y="20" width="190" height="82" rx="4"/>
+  <rect class="er-head" x="550" y="20" width="190" height="30" rx="4"/>
+  <text class="er-title" x="562" y="40">genres</text>
+  <text class="er-row" x="562" y="67">id</text><text class="er-tag" x="710" y="67">PK</text>
+  <text class="er-row" x="562" y="89">title</text><text class="er-tag" x="710" y="89">UQ</text>
+  <!-- book_genre -->
+  <rect class="er-box" x="550" y="150" width="190" height="82" rx="4"/>
+  <rect class="er-head" x="550" y="150" width="190" height="30" rx="4"/>
+  <text class="er-title" x="562" y="170">book_genre</text>
+  <text class="er-row" x="562" y="197">book_id</text><text class="er-tag" x="695" y="197">PK FK</text>
+  <text class="er-row" x="562" y="219">genre_id</text><text class="er-tag" x="695" y="219">PK FK</text>
+  <!-- readers -->
+  <rect class="er-box" x="20" y="290" width="190" height="104" rx="4"/>
+  <rect class="er-head" x="20" y="290" width="190" height="30" rx="4"/>
+  <text class="er-title" x="32" y="310">readers</text>
+  <text class="er-row" x="32" y="337">id</text><text class="er-tag" x="180" y="337">PK</text>
+  <text class="er-row" x="32" y="359">email</text><text class="er-tag" x="180" y="359">UQ</text>
+  <text class="er-row" x="32" y="381">full_name</text>
+  <!-- loans -->
+  <rect class="er-box" x="285" y="260" width="190" height="148" rx="4"/>
+  <rect class="er-head" x="285" y="260" width="190" height="30" rx="4"/>
+  <text class="er-title" x="297" y="280">loans</text>
+  <text class="er-row" x="297" y="307">id</text><text class="er-tag" x="445" y="307">PK</text>
+  <text class="er-row" x="297" y="329">book_id</text><text class="er-tag" x="445" y="329">FK</text>
+  <text class="er-row" x="297" y="351">reader_id</text><text class="er-tag" x="445" y="351">FK</text>
+  <text class="er-row" x="297" y="373">issued_at</text>
+  <text class="er-row" x="297" y="395">returned_at</text>
+  <!-- relations -->
+  <polyline class="er-line" points="210,62 247,62 247,173 285,173"/>
+  <text class="er-card" x="215" y="56">1</text><text class="er-card" x="271" y="167">N</text>
+  <polyline class="er-line" points="475,62 512,62 512,193 550,193"/>
+  <text class="er-card" x="480" y="56">1</text><text class="er-card" x="536" y="187">N</text>
+  <polyline class="er-line" points="740,62 770,62 770,215 740,215"/>
+  <text class="er-card" x="746" y="56">1</text><text class="er-card" x="746" y="232">N</text>
+  <line class="er-line" x1="380" y1="212" x2="380" y2="260"/>
+  <text class="er-card" x="387" y="228">1</text><text class="er-card" x="387" y="254">N</text>
+  <polyline class="er-line" points="210,333 247,333 247,347 285,347"/>
+  <text class="er-card" x="215" y="327">1</text><text class="er-card" x="271" y="341">N</text>
+</svg>
+</div>
+<figcaption>Схема библиотеки, на которой построены все примеры. PK — первичный ключ, FK — внешний ключ, UQ — уникальное значение. Подписи 1 и N на концах линий показывают, сколько строк с каждой стороны участвует в связи.</figcaption>
+</figure>
+
+<h3>Ограничения</h3>
+<p>Ограничения (constraints) — правила, которые база проверяет при каждой записи. Если правило нарушено, запись отклоняется с ошибкой.</p>
+<ul>
+<li><code>NOT NULL</code> — значение обязательно.</li>
+<li><code>UNIQUE</code> — значение не повторяется в столбце, например <code>email</code> читателя или <code>isbn</code> книги.</li>
+<li><code>DEFAULT</code> — что подставить, если значение не передали.</li>
+<li><code>CHECK</code> — произвольное условие, например <code>copies &gt;= 0</code>.</li>
+</ul>
+
+<h3>Индексы</h3>
+<p>Индекс работает как алфавитный указатель в конце книги: вместо того чтобы листать все страницы, база сразу находит нужные строки. Цена — чуть более медленная запись и дополнительное место на диске. Первичные ключи и уникальные поля индексируются автоматически. Добавляйте индекс на столбцы, по которым часто ищете или фильтруете, например на название книги.</p>
+
+<figure>
+<div class="fig-scroll">
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="ix-title ix-desc">
+  <title id="ix-title">Как устроен индекс</title>
+  <desc id="ix-desc">Слева индекс по названию: названия отсортированы по алфавиту, у каждого указан id строки. Справа таблица books в порядке добавления. Линии ведут от записи индекса к строке таблицы.</desc>
+  <rect class="er-box" x="20" y="20" width="240" height="176" rx="4"/>
+  <rect class="er-head" x="20" y="20" width="240" height="30" rx="4"/>
+  <text class="er-title" x="32" y="40">индекс по title</text>
+  <rect class="er-box" x="440" y="20" width="260" height="176" rx="4"/>
+  <rect class="er-head" x="440" y="20" width="260" height="30" rx="4"/>
+  <text class="er-title" x="452" y="40">books</text>
+  <text class="er-row" x="32" y="78">Анна Каренина</text><text class="er-tag" x="248" y="78" text-anchor="end">id 5</text>
+  <line class="ix-line" x1="260" y1="74" x2="440" y2="170"/>
+  <text class="er-row" x="32" y="102">Белая гвардия</text><text class="er-tag" x="248" y="102" text-anchor="end">id 3</text>
+  <line class="ix-line" x1="260" y1="98" x2="440" y2="122"/>
+  <text class="er-row" x="32" y="126">Евгений Онегин</text><text class="er-tag" x="248" y="126" text-anchor="end">id 1</text>
+  <line class="ix-line" x1="260" y1="122" x2="440" y2="74"/>
+  <text class="er-row ix-hl" x="32" y="150">Капитанская дочка</text><text class="er-tag" x="248" y="150" text-anchor="end">id 2</text>
+  <line class="er-line" x1="260" y1="146" x2="440" y2="98"/>
+  <text class="er-row" x="32" y="174">Мёртвые души</text><text class="er-tag" x="248" y="174" text-anchor="end">id 4</text>
+  <line class="ix-line" x1="260" y1="170" x2="440" y2="146"/>
+  <text class="er-row" x="452" y="78">1</text><text class="er-row" x="480" y="78">Евгений Онегин</text>
+  <text class="er-row" x="452" y="102">2</text><text class="er-row ix-hl" x="480" y="102">Капитанская дочка</text>
+  <text class="er-row" x="452" y="126">3</text><text class="er-row" x="480" y="126">Белая гвардия</text>
+  <text class="er-row" x="452" y="150">4</text><text class="er-row" x="480" y="150">Мёртвые души</text>
+  <text class="er-row" x="452" y="174">5</text><text class="er-row" x="480" y="174">Анна Каренина</text>
+</svg>
+</div>
+<figcaption>Индекс хранит отсортированную копию столбца со ссылками на строки. Чтобы найти «Капитанскую дочку», база ищет по алфавиту в индексе и сразу переходит к строке с id 2.</figcaption>
+</figure>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Запрос</th><th>Без индекса</th><th>С индексом</th></tr></thead>
+<tbody>
+<tr><td><code>WHERE title = 'Капитанская дочка'</code> в таблице на 1&nbsp;000&nbsp;000 строк</td><td>база проверяет все строки подряд: до 1&nbsp;000&nbsp;000 сравнений</td><td>поиск по отсортированному индексу: около 20 сравнений</td></tr>
+</tbody></table></div>
+<p>В модели индекс включается одним параметром: <code>mapped_column(String(200), index=True)</code>. В миграции это превратится в <code>CREATE INDEX ix_books_title ON books (title)</code>.</p>
+
+<h3>Немного SQL, чтобы читать логи</h3>
+<p>Писать SQL руками в задании не нужно, за вас это делает SQLAlchemy. Но она умеет печатать каждый запрос в консоль, и эти логи стоит уметь читать — так вы увидите, что на самом деле происходит.</p>
+<pre><code data-lang="sql">-- выбрать книги автора 1, новые сверху, первые 10
+SELECT id, title, year FROM books WHERE author_id = 1 ORDER BY year DESC LIMIT 10;
+
+-- склеить книги с авторами
+SELECT books.title, authors.name
+FROM books JOIN authors ON authors.id = books.author_id;
+
+INSERT INTO authors (name, bio) VALUES ('Чехов', NULL);
+UPDATE books SET copies = 3 WHERE id = 1;
+DELETE FROM books WHERE id = 1;</code></pre>
+
+<h3>Какие ещё бывают базы</h3>
+<p>Реляционные базы — самые распространённые, но не единственные. Для общего кругозора:</p>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Вид</th><th>Примеры</th><th>Как хранит и для чего</th></tr></thead>
+<tbody>
+<tr><td>Реляционные (SQL)</td><td>PostgreSQL, MySQL, SQLite</td><td>таблицы со связями и строгой схемой. Выбор по умолчанию для большинства приложений</td></tr>
+<tr><td>Документные</td><td>MongoDB</td><td>JSON-подобные документы без жёсткой схемы. Когда структура данных часто меняется</td></tr>
+<tr><td>Ключ-значение</td><td>Redis</td><td>пары «ключ → значение» в памяти. Кэш, сессии, счётчики, очереди</td></tr>
+<tr><td>Колоночные</td><td>ClickHouse</td><td>данные по столбцам. Аналитика и отчёты по миллионам строк</td></tr>
+<tr><td>Поисковые</td><td>Elasticsearch, OpenSearch</td><td>полнотекстовый поиск с учётом морфологии и опечаток</td></tr>
+<tr><td>Графовые</td><td>Neo4j</td><td>узлы и связи. Социальные графы, рекомендации</td></tr>
+</tbody></table></div>
+<p>В реальных проектах их часто комбинируют: основные данные — в PostgreSQL, кэш — в Redis, поиск — в Elasticsearch. SQLAlchemy работает только с реляционными базами.</p>
+
+<div class="note ok">
+  <span class="title">Посмотрите на свою базу глазами</span>
+  <p>SQLite хранит всю базу в одном файле, например <code>library.db</code>. Его можно открыть в DB Browser for SQLite, в Database-панели PyCharm или в расширении для VS Code и посмотреть таблицы и данные. Это сильно помогает, когда что-то «не сохранилось».</p>
+</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="norm">
+<h2><span class="n">2</span>Нормализация на пальцах</h2>
+<p class="sec-meta">≈ 5 минут</p>
+
+<p>Нормализация — это способ разложить данные по таблицам так, чтобы каждый факт хранился ровно в одном месте. Проще всего понять на плохом примере.</p>
+
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>id</th><th>title</th><th>author_name</th><th>author_bio</th><th>genres</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Евгений Онегин</td><td>Пушкин</td><td>Поэт, прозаик</td><td>роман, поэзия</td></tr>
+<tr><td>2</td><td>Капитанская дочка</td><td>Пушкин</td><td>Поэт, прозаик</td><td>роман</td></tr>
+<tr><td>3</td><td>Дубровский</td><td>Пушкен</td><td>Поэт</td><td>роман</td></tr>
+</tbody></table></div>
+
+<p>Что здесь не так:</p>
+<ul>
+<li><strong>Дублирование.</strong> Биография Пушкина записана в каждой книге. Чтобы её поправить, нужно обновить все строки, и легко забыть одну.</li>
+<li><strong>Расхождения.</strong> В третьей строке опечатка в фамилии и другая биография. Для базы это уже другой автор.</li>
+<li><strong>Список в одной ячейке.</strong> Найти все романы можно только поиском по подстроке, а переименовать жанр — только перебором всех книг.</li>
+<li><strong>Потеря данных при удалении.</strong> Удалили последнюю книгу автора — пропал и сам автор с биографией.</li>
+</ul>
+
+<p>Исправленный вариант — та схема из первого раздела: авторы отдельно, жанры отдельно, книга ссылается на автора через <code>author_id</code>, а связь с жанрами хранится в <code>book_genre</code>. На практике хватает трёх правил:</p>
+<ol>
+<li>В ячейке одно значение, никаких списков через запятую.</li>
+<li>Каждый факт хранится в одном месте. Если данные повторяются из строки в строку, скорее всего, это отдельная сущность.</li>
+<li>Столбцы описывают саму сущность. Биография — свойство автора, а не книги.</li>
+</ol>
+
+<h3>Когда дублирование — это правильно</h3>
+<p>Иногда копию нужно хранить специально, чтобы зафиксировать состояние на момент события. В библиотеке срок возврата считается по правилам на день выдачи: если завтра правило поменяется с 14 на 21 день, у старых выдач срок меняться не должен. Поэтому дата возврата хранится в самой выдаче, а не вычисляется каждый раз из текущих правил. Так же поступают с любыми «историческими» данными, вроде суммы в чеке.</p>
+
+<div class="pc">
+  <div class="plus"><h4>Нормализация даёт</h4><ul><li>одно место для каждого факта</li><li>целостность: база сама не даст сослаться на несуществующее</li><li>простые обновления</li></ul></div>
+  <div class="minus"><h4>Чем платим</h4><ul><li>больше таблиц</li><li>чтобы собрать данные вместе, нужны JOIN или подгрузка связей</li></ul></div>
+</div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="orm">
+<h2><span class="n">3</span>Что такое ORM</h2>
+<p class="sec-meta">≈ 4 минуты</p>
+
+<p><strong>ORM (Object-Relational Mapping)</strong> — прослойка, которая связывает классы Python с таблицами. Вы описываете класс <code>Book</code>, работаете с объектами, а SQL библиотека пишет сама. Один и тот же запрос в двух видах:</p>
+<pre><code data-lang="sql">SELECT * FROM books WHERE year &lt; 1900 ORDER BY title;</code></pre>
+<pre><code data-lang="py">stmt = select(Book).where(Book.year &lt; 1900).order_by(Book.title)
+books = (await session.scalars(stmt)).all()   # список объектов Book</code></pre>
+
+<div class="pc">
+  <div class="plus"><h4>Плюсы</h4><ul><li>работаете с объектами и подсказками IDE, а не со строками</li><li>значения передаются параметрами, поэтому SQL-инъекции не страшны</li><li>связи доступны как атрибуты: <code>book.author.name</code></li><li>легко сменить базу, например SQLite на PostgreSQL</li></ul></div>
+  <div class="minus"><h4>Минусы</h4><ul><li>SQL спрятан, поэтому легко написать медленный код и не заметить (см. раздел 7)</li><li>у самой ORM много понятий, их нужно выучить</li><li>сложные отчёты иногда проще написать на чистом SQL</li></ul></div>
+</div>
+
+<h3>Core и ORM</h3>
+<p>В SQLAlchemy два уровня. <strong>Core</strong> — конструктор SQL-выражений: <code>select()</code>, <code>insert()</code>, <code>Table</code>. <strong>ORM</strong> построен поверх Core и добавляет классы-модели и сессию. В задании вы работаете с ORM, но функции вроде <code>select()</code> общие для обоих уровней.</p>
+
+<h3>Старый и новый стиль</h3>
+<p>В интернете много кода для SQLAlchemy 1.x. Он частично ещё работает, но в новых проектах так не пишут, и на приёмке это будет замечание. Сверяйтесь с таблицей:</p>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Устаревший стиль (1.x)</th><th>Современный стиль (2.0+)</th></tr></thead>
+<tbody>
+<tr><td><code>Base = declarative_base()</code></td><td><code>class Base(DeclarativeBase): ...</code></td></tr>
+<tr><td><code>id = Column(Integer, primary_key=True)</code></td><td><code>id: Mapped[int] = mapped_column(primary_key=True)</code></td></tr>
+<tr><td><code>session.query(Book).filter(...).all()</code></td><td><code>await session.scalars(select(Book).where(...))</code></td></tr>
+<tr><td><code>session.query(Book).get(1)</code></td><td><code>await session.get(Book, 1)</code></td></tr>
+<tr><td><code>sessionmaker(class_=AsyncSession)</code></td><td><code>async_sessionmaker(engine)</code></td></tr>
+<tr><td><code>class Config: orm_mode = True</code> (Pydantic 1)</td><td><code>model_config = ConfigDict(from_attributes=True)</code></td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="connect">
+<h2><span class="n">4</span>Подключение</h2>
+<p class="sec-meta">≈ 6 минут</p>
+
+<h3>Установка</h3>
+<pre><code data-lang="bash">pip install "sqlalchemy[asyncio]" aiosqlite alembic</code></pre>
+<div class="note warn">
+  <span class="title">Не забудьте <code>[asyncio]</code></span>
+  <p>Начиная с SQLAlchemy 2.1 библиотека <code>greenlet</code>, без которой не работает асинхронный режим, больше не ставится автоматически. Дополнение <code>[asyncio]</code> устанавливает её. Кавычки нужны, чтобы терминал (особенно zsh на macOS) не воспринял квадратные скобки как шаблон. Нужен Python 3.11 или новее.</p>
+</div>
+<p><code>aiosqlite</code> — асинхронный драйвер для SQLite, то есть та часть, которая непосредственно общается с файлом базы.</p>
+
+<h3>Движок и сессия</h3>
+<span class="file">app/db.py</span>
+<pre><code data-lang="py">from collections.abc import AsyncIterator
+
+from sqlalchemy import Engine, MetaData, event
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.orm import DeclarativeBase
+
+DATABASE_URL = "sqlite+aiosqlite:///./library.db"
+
+engine = create_async_engine(DATABASE_URL, echo=True)
+
+
+# Включаем проверку внешних ключей в SQLite (по умолчанию выключена!)
+@event.listens_for(Engine, "connect")
+def enable_sqlite_fk(dbapi_connection, connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
+SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
+
+
+async def get_session() -> AsyncIterator[AsyncSession]:
+    async with SessionLocal() as session:
+        yield session</code></pre>
+
+<p>Разберём по частям.</p>
+<ul>
+<li><strong>URL</strong> устроен как <code>диалект+драйвер://путь</code>. Три слэша и <code>./library.db</code> — файл рядом с местом, откуда вы запускаете приложение. Четыре слэша означают абсолютный путь.</li>
+<li><strong>Engine (движок)</strong> управляет соединениями с базой. Он один на всё приложение и создаётся при импорте модуля.</li>
+<li><strong><code>echo=True</code></strong> печатает каждый SQL-запрос в консоль. Для учёбы это бесценно, в боевом коде выключают.</li>
+<li><strong>Session (сессия)</strong> — ваш рабочий блокнот на время одной операции: она запоминает, какие объекты вы создали или изменили, и отправляет всё в базу при <code>commit()</code>. Правило простое: одна сессия на один HTTP-запрос.</li>
+<li><strong><code>async_sessionmaker</code></strong> — фабрика, которая создаёт сессии с одинаковыми настройками. Про <code>expire_on_commit=False</code> — в разделе 8.</li>
+<li><strong><code>get_session</code></strong> — зависимость FastAPI. <code>async with</code> гарантирует, что сессия закроется после ответа, даже если внутри произошла ошибка.</li>
+</ul>
+
+<div class="note bad">
+  <span class="title">SQLite не проверяет внешние ключи по умолчанию</span>
+  <p>Без <code>PRAGMA foreign_keys=ON</code> база молча примет книгу с несуществующим <code>author_id</code>, и <code>ondelete="CASCADE"</code> тоже не сработает. Обработчик выше висит на классе <code>Engine</code>, поэтому включает проверку для всех подключений: приложения, тестов и Alembic.</p>
+</div>
+
+<h3>Сессия в эндпоинте</h3>
+<span class="file">app/main.py</span>
+<pre><code data-lang="py">from typing import Annotated
+
+from fastapi import Depends, FastAPI
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_session
+
+app = FastAPI()
+
+SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+@app.get("/books/{book_id}")
+async def get_book(book_id: int, session: SessionDep):
+    ...</code></pre>
+<p>Алиас <code>SessionDep</code> избавляет от повторения <code>Depends(get_session)</code> в каждом эндпоинте.</p>
+
+<div class="note ok">
+  <span class="title">Хорошая практика</span>
+  <p>Не храните URL базы прямо в коде, если он отличается между машинами. Для учебного проекта с SQLite достаточно константы, но правильнее вынести его в переменную окружения и читать через <code>pydantic-settings</code> или обычный <code>dataclass</code> с настройками.</p>
+</div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="models">
+<h2><span class="n">5</span>Модели</h2>
+<p class="sec-meta">≈ 10 минут</p>
+
+<p>Модель — это класс, который описывает таблицу. Все модели наследуются от общего базового класса <code>Base</code>; через него SQLAlchemy и Alembic узнают, какие таблицы есть в проекте.</p>
+
+<h3>Базовый класс</h3>
+<span class="file">app/db.py (продолжение)</span>
+<pre><code data-lang="py">NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)</code></pre>
+<p><strong>Naming convention</strong> задаёт шаблон имён для ограничений: внешний ключ книги на автора получит имя <code>fk_books_author_id_authors</code>. Без этого имена будут пустыми, и позже Alembic не сможет удалить или изменить такое ограничение в SQLite. Проще настроить один раз в самом начале, чем потом чинить миграции.</p>
+
+<h3>Простая модель</h3>
+<span class="file">app/models.py</span>
+<pre><code data-lang="py">from datetime import datetime
+
+from sqlalchemy import ForeignKey, String, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class Author(Base):
+    __tablename__ = "authors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    bio: Mapped[str | None]</code></pre>
+<ul>
+<li><code>__tablename__</code> — имя таблицы в базе. Принято писать во множественном числе.</li>
+<li><code>Mapped[int]</code> — тип атрибута в Python. SQLAlchemy по нему сама выбирает тип столбца.</li>
+<li><code>Mapped[str]</code> без <code>None</code> означает <code>NOT NULL</code>. <code>Mapped[str | None]</code> разрешает <code>NULL</code>.</li>
+<li><code>mapped_column(...)</code> нужен, когда требуются дополнительные настройки. Если их нет, как у <code>bio</code>, хватает одной аннотации.</li>
+<li><code>primary_key=True</code> на целочисленном столбце включает автоинкремент: <code>id</code> база выдаст сама.</li>
+</ul>
+
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Тип в Python</th><th>Тип в SQL</th><th>Комментарий</th></tr></thead>
+<tbody>
+<tr><td><code>int</code></td><td>INTEGER</td><td></td></tr>
+<tr><td><code>str</code></td><td>VARCHAR</td><td>длину задают через <code>String(100)</code></td></tr>
+<tr><td><code>bool</code></td><td>BOOLEAN</td><td>в SQLite хранится как 0 и 1</td></tr>
+<tr><td><code>float</code></td><td>FLOAT</td><td>неточный, не для денег</td></tr>
+<tr><td><code>Decimal</code></td><td>NUMERIC</td><td>точные дроби</td></tr>
+<tr><td><code>datetime</code>, <code>date</code></td><td>DATETIME, DATE</td><td></td></tr>
+</tbody></table></div>
+
+<h3>Полезные параметры <code>mapped_column</code></h3>
+<div class="table-wrap"><table>
+<thead><tr><th>Параметр</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>primary_key=True</code></td><td>первичный ключ</td></tr>
+<tr><td><code>unique=True</code></td><td>значения не повторяются</td></tr>
+<tr><td><code>index=True</code></td><td>создать индекс</td></tr>
+<tr><td><code>default=1</code></td><td>значение по умолчанию, которое подставляет Python при создании объекта через ORM</td></tr>
+<tr><td><code>server_default="1"</code></td><td>значение по умолчанию на стороне базы. Попадает в миграцию и работает, даже если строку вставили в обход ORM</td></tr>
+<tr><td><code>nullable=False</code></td><td>явно запретить <code>NULL</code>, если тип из аннотации не подходит</td></tr>
+</tbody></table></div>
+
+<pre><code data-lang="py">class Book(Base):
+    __tablename__ = "books"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(200), index=True)
+    isbn: Mapped[str] = mapped_column(String(13), unique=True)
+    year: Mapped[int | None]
+    copies: Mapped[int] = mapped_column(default=1, server_default="1")
+    author_id: Mapped[int] = mapped_column(ForeignKey("authors.id", ondelete="RESTRICT"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+    author: Mapped["Author"] = relationship(back_populates="books")</code></pre>
+<p><code>func.now()</code> превращается в <code>CURRENT_TIMESTAMP</code>: время создания проставит сама база.</p>
+
+<h3>Связь один ко многим</h3>
+<p>Для связи нужны две разные вещи, и их важно не путать:</p>
+<ul>
+<li><strong><code>ForeignKey</code></strong> — настоящий столбец в таблице (<code>books.author_id</code>). Это то, что хранится в базе.</li>
+<li><strong><code>relationship</code></strong> — удобство на стороне Python. Столбца не создаёт, но позволяет писать <code>book.author</code> и <code>author.books</code> вместо ручных запросов по id.</li>
+</ul>
+<pre><code data-lang="py">class Author(Base):
+    # ...поля выше
+    books: Mapped[list["Book"]] = relationship(back_populates="author")
+
+
+class Book(Base):
+    # ...поля выше
+    author_id: Mapped[int] = mapped_column(ForeignKey("authors.id"))
+    author: Mapped["Author"] = relationship(back_populates="books")</code></pre>
+<p><code>back_populates</code> связывает две стороны: добавили книгу в <code>author.books</code> — у книги сам собой заполнился <code>book.author</code>. Имена в кавычках (<code>"Book"</code>) нужны, когда класс объявлен ниже по файлу.</p>
+
+<h3>Многие ко многим</h3>
+<p>Если у связи нет собственных данных, хватает простой промежуточной таблицы:</p>
+<pre><code data-lang="py">from sqlalchemy import Column, Table
+
+book_genre = Table(
+    "book_genre",
+    Base.metadata,
+    Column("book_id", ForeignKey("books.id", ondelete="CASCADE"), primary_key=True),
+    Column("genre_id", ForeignKey("genres.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Genre(Base):
+    __tablename__ = "genres"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(String(50), unique=True)
+    books: Mapped[list["Book"]] = relationship(secondary=book_genre, back_populates="genres")
+
+
+class Book(Base):
+    # ...
+    genres: Mapped[list["Genre"]] = relationship(secondary=book_genre, back_populates="books")</code></pre>
+<p>Составной первичный ключ <code>(book_id, genre_id)</code> не даст привязать один жанр к книге дважды.</p>
+
+<p>Если у связи есть свои данные — когда выдали, когда вернули, — промежуточная таблица становится полноценной моделью (её называют association object):</p>
+<pre><code data-lang="py">class Loan(Base):
+    __tablename__ = "loans"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    book_id: Mapped[int] = mapped_column(ForeignKey("books.id"))
+    reader_id: Mapped[int] = mapped_column(ForeignKey("readers.id", ondelete="CASCADE"))
+    issued_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    returned_at: Mapped[datetime | None]
+
+    book: Mapped["Book"] = relationship(back_populates="loans")
+    reader: Mapped["Reader"] = relationship(back_populates="loans")</code></pre>
+
+<div class="pc">
+  <div class="plus"><h4>Простая таблица <code>secondary</code></h4><ul><li>мало кода</li><li>работаете со списком напрямую: <code>book.genres.append(g)</code></li><li>подходит, только если у связи нет своих полей</li></ul></div>
+  <div class="minus"><h4>Отдельная модель</h4><ul><li>у связи есть свои поля и свой id</li><li>можно делать запросы к самой связи: «все невозвращённые выдачи»</li><li>больше кода, к данным идёте через промежуточный объект</li></ul></div>
+</div>
+
+<h3>Что будет при удалении</h3>
+<p>Когда удаляют «родителя», нужно решить, что делать с «детьми». Это делается на двух уровнях.</p>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Где</th><th>Как пишется</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td>База</td><td><code>ForeignKey(..., ondelete="CASCADE")</code></td><td>удалить детей вместе с родителем</td></tr>
+<tr><td>База</td><td><code>ondelete="RESTRICT"</code></td><td>запретить удаление, пока есть дети</td></tr>
+<tr><td>База</td><td><code>ondelete="SET NULL"</code></td><td>обнулить ссылку у детей (столбец должен разрешать <code>NULL</code>)</td></tr>
+<tr><td>ORM</td><td><code>relationship(cascade="all, delete-orphan")</code></td><td>сессия сама удалит детей при <code>session.delete(parent)</code> и «осиротевших» детей, убранных из списка</td></tr>
+</tbody></table></div>
+<p>В примере выше читателя удалять можно (его выдачи удалятся), а автора, у которого есть книги, нельзя. Вопрос «что должно происходить при удалении» — это бизнес-решение, и его стоит продумать для каждой связи.</p>
+
+<div class="note warn">
+  <span class="title">Модели должны быть импортированы</span>
+  <p>SQLAlchemy узнаёт о модели только тогда, когда выполнился файл с её классом. Если модели разнесены по нескольким файлам, убедитесь, что все они импортируются, например в <code>app/models/__init__.py</code>. Иначе Alembic «не увидит» таблицу.</p>
+</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="queries">
+<h2><span class="n">6</span>Запросы</h2>
+<p class="sec-meta">≈ 15 минут. Самый большой раздел: сначала основы, ниже — приёмы посложнее</p>
+
+<p>Запрос строится функцией <code>select()</code> и выполняется через сессию. Сама по себе <code>select()</code> ничего не делает: это только описание запроса, пока вы не передадите его в <code>await session...</code>.</p>
+
+<div class="note ok">
+  <span class="title">Как посмотреть SQL, не выполняя запрос</span>
+<pre><code data-lang="py">stmt = select(Book).where(Book.year &lt; 1900)
+print(stmt)
+# SELECT books.id, books.title, ... FROM books WHERE books.year &lt; :year_1</code></pre>
+  <p><code>:year_1</code> — это параметр: значение 1900 передаётся в базу отдельно от текста запроса. Именно поэтому ORM защищает от SQL-инъекций.</p>
+</div>
+
+<h3>Как выполнить запрос</h3>
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Вызов</th><th>Что вернёт</th></tr></thead>
+<tbody>
+<tr><td><code>await session.get(Book, 1)</code></td><td>объект по первичному ключу или <code>None</code></td></tr>
+<tr><td><code>await session.get_one(Book, 1)</code></td><td>объект по первичному ключу или ошибку <code>NoResultFound</code></td></tr>
+<tr><td><code>await session.scalar(stmt)</code></td><td>первый объект или значение, либо <code>None</code></td></tr>
+<tr><td><code>(await session.scalars(stmt)).all()</code></td><td>список объектов</td></tr>
+<tr><td><code>(await session.execute(stmt)).all()</code></td><td>список строк, когда выбираете несколько столбцов или сущностей</td></tr>
+</tbody></table></div>
+<p>У результата <code>scalars()</code> есть и другие методы: <code>.first()</code> — первый или <code>None</code>; <code>.one()</code> — ровно один, иначе ошибка; <code>.one_or_none()</code> — один или <code>None</code>, но ошибка, если найдено больше одного.</p>
+
+<h3>Создание</h3>
+<pre><code data-lang="py">author = Author(name="Пушкин")
+session.add(author)          # без await: просто кладём в «блокнот» сессии
+await session.commit()       # теперь INSERT ушёл в базу
+print(author.id)             # id уже заполнен</code></pre>
+<p>Для нескольких объектов есть <code>session.add_all([a, b, c])</code>. Связанные объекты добавляются вместе с родителем: <code>Book(title=..., author=author)</code> сохранит и книгу, и автора.</p>
+<p>Если нужно вставить много строк сразу (например, заполнить справочник жанров), есть массовая вставка:</p>
+<pre><code data-lang="py">from sqlalchemy import insert
+
+await session.execute(insert(Genre), [{"title": "Поэзия"}, {"title": "Роман"}])
+await session.commit()</code></pre>
+<p>Она быстрее, но объекты Python при этом не создаются: если нужны <code>id</code> новых строк, используйте <code>add_all</code>.</p>
+
+<h3>Фильтры</h3>
+<pre><code data-lang="py">from sqlalchemy import or_, select
+
+# одно условие
+stmt = select(Book).where(Book.author_id == 1)
+
+# несколько условий через запятую — это AND
+stmt = select(Book).where(Book.year &gt;= 1800, Book.copies &gt; 0)
+
+# OR
+stmt = select(Book).where(or_(Book.year &lt; 1850, Book.year.is_(None)))
+
+# сортировка и пагинация
+stmt = select(Book).order_by(Book.year.desc()).limit(20).offset(40)
+
+books = (await session.scalars(stmt)).all()</code></pre>
+<p>Обратите внимание: в <code>where</code> пишется <code>==</code>, а не <code>=</code>, и <code>.is_(None)</code> вместо <code>is None</code>. Это не обычное сравнение, а построение SQL-выражения.</p>
+
+<div class="table-wrap"><table class="stack">
+<thead><tr><th>Что нужно</th><th>Как пишется</th></tr></thead>
+<tbody>
+<tr><td>равно, не равно</td><td><code>Book.year == 1833</code>, <code>Book.year != 1833</code></td></tr>
+<tr><td>больше, меньше</td><td><code>&gt;</code>, <code>&gt;=</code>, <code>&lt;</code>, <code>&lt;=</code></td></tr>
+<tr><td>в диапазоне (включительно)</td><td><code>Book.year.between(1830, 1840)</code></td></tr>
+<tr><td>в списке, не в списке</td><td><code>Book.id.in_([1, 2])</code>, <code>Book.id.not_in([1, 2])</code></td></tr>
+<tr><td>пусто, не пусто</td><td><code>Book.year.is_(None)</code>, <code>Book.year.is_not(None)</code></td></tr>
+<tr><td>содержит, начинается, заканчивается</td><td><code>.contains("дочка")</code>, <code>.startswith("Ка")</code>, <code>.endswith("ки")</code></td></tr>
+<tr><td>по шаблону</td><td><code>Book.title.like("%Онегин%")</code></td></tr>
+<tr><td>И, ИЛИ, НЕ</td><td>запятая или <code>and_(...)</code>, <code>or_(...)</code>, <code>not_(...)</code> или <code>~</code></td></tr>
+</tbody></table></div>
+
+<div class="note warn">
+  <span class="title">Регистр и кириллица в SQLite</span>
+  <p>SQLite умеет сравнивать без учёта регистра только латиницу. Поэтому <code>Book.title.ilike("%онегин%")</code> не найдёт «Евгений Онегин» — без ошибки, просто вернёт пустой список. Для учебного проекта можно искать с учётом регистра или хранить дополнительный столбец с текстом в нижнем регистре (через <code>.lower()</code> в Python) и искать по нему.</p>
+</div>
+
+<h3>Только нужные столбцы</h3>
+<p>Не всегда нужен объект целиком. Если требуется только название или пара полей, выбирайте их напрямую: запрос легче, а результат проще.</p>
+<pre><code data-lang="py"># один столбец — список значений
+titles = (await session.scalars(select(Book.title))).all()
+# ["Евгений Онегин", "Капитанская дочка", ...]
+
+# несколько столбцов — строки, к полям можно обращаться по имени
+rows = (await session.execute(select(Book.title, Book.year))).all()
+for row in rows:
+    print(row.title, row.year)
+
+# то же самое, но в виде словарей
+dicts = (await session.execute(select(Book.title, Book.year))).mappings().all()
+# [{"title": "Евгений Онегин", "year": 1833}, ...]
+
+# без повторов
+author_ids = (await session.scalars(select(Book.author_id).distinct())).all()</code></pre>
+<p>Учтите: такие строки — не объекты модели. Поменять поле и закоммитить не получится.</p>
+
+<h3>Список с поиском, сортировкой и пагинацией</h3>
+<p>Типичный эндпоинт: <code>GET /books?search=дочка&amp;year_from=1830&amp;sort=-year&amp;limit=20</code>. Любой параметр может отсутствовать, поэтому запрос собирается по шагам.</p>
+<pre><code data-lang="py">from typing import Annotated, Literal
+
+from fastapi import Query
+from pydantic import BaseModel
+from sqlalchemy import func, select
+
+
+class BookPage(BaseModel):
+    total: int
+    items: list[BookRead]
+
+
+SORT_FIELDS = {
+    "title": Book.title,
+    "year": Book.year,
+    "-year": Book.year.desc(),
+}
+
+
+@app.get("/books", response_model=BookPage)
+async def list_books(
+    session: SessionDep,
+    search: str | None = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    sort: Literal["title", "year", "-year"] = "title",
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
+    stmt = select(Book)
+    if search:
+        stmt = stmt.where(Book.title.contains(search))
+    if year_from is not None:
+        stmt = stmt.where(Book.year &gt;= year_from)
+    if year_to is not None:
+        stmt = stmt.where(Book.year &lt;= year_to)
+
+    # сколько всего подходит под фильтры — до limit/offset
+    total = await session.scalar(select(func.count()).select_from(stmt.subquery()))
+
+    stmt = stmt.order_by(SORT_FIELDS[sort], Book.id).limit(limit).offset(offset)
+    items = (await session.scalars(stmt)).all()
+    return {"total": total, "items": items}</code></pre>
+<ul>
+<li><strong><code>stmt = stmt.where(...)</code>.</strong> Запрос неизменяемый: каждый <code>.where()</code> возвращает новый объект, поэтому результат нужно присваивать.</li>
+<li><strong><code>is not None</code>, а не просто <code>if year_from</code>.</strong> Иначе значение <code>0</code> посчиталось бы «не передано».</li>
+<li><strong><code>total</code></strong> считается по тому же запросу, обёрнутому в подзапрос, до пагинации. Фронтенду нужно знать, сколько всего страниц.</li>
+<li><strong>Сортировка через словарь и <code>Literal</code>.</strong> Пользователь выбирает только из разрешённых вариантов, на остальные FastAPI сам ответит 422. Никогда не подставляйте строку из запроса прямо в SQL.</li>
+<li><strong>Второй ключ сортировки <code>Book.id</code>.</strong> Если у двух книг одинаковое название, без него порядок не определён, и при листании страниц книги могут повторяться или пропадать.</li>
+</ul>
+
+<h3>Фильтры по связям</h3>
+<p>Часто нужно отфильтровать по полю связанной таблицы. Для этого не обязательно писать JOIN руками.</p>
+<pre><code data-lang="py"># книги Пушкина
+stmt = select(Book).where(Book.author.has(Author.name == "Пушкин"))
+
+# авторы, у которых есть хотя бы одна книга до 1840 года
+stmt = select(Author).where(Author.books.any(Book.year &lt; 1840))
+
+# книги жанра «Поэзия» (многие ко многим)
+stmt = select(Book).where(Book.genres.any(Genre.title == "Поэзия"))
+
+# авторы без единой книги
+stmt = select(Author).where(~Author.books.any())</code></pre>
+<p><code>has()</code> — для связи с одним объектом (<code>book.author</code>), <code>any()</code> — для списков (<code>author.books</code>). Под капотом это подзапрос <code>EXISTS</code>.</p>
+
+<h3>JOIN</h3>
+<pre><code data-lang="py"># книги автора по его имени
+stmt = select(Book).join(Book.author).where(Author.name == "Пушкин")
+
+# пары (книга, автор) одним запросом
+rows = (await session.execute(select(Book, Author).join(Book.author))).all()
+for book, author in rows:
+    print(book.title, author.name)
+
+# через промежуточную таблицу: book_genre SQLAlchemy подставит сама
+stmt = select(Book).join(Book.genres).where(Genre.title == "Роман")</code></pre>
+
+<p>Обычный <code>join</code> оставляет только строки, у которых есть пара. Если нужны все строки левой таблицы, даже без пары, используйте <code>outerjoin</code>:</p>
+<pre><code data-lang="py"># только авторы, у которых есть книги
+select(Author.name, func.count(Book.id)).join(Author.books).group_by(Author.id)
+# [("Пушкин", 2), ("Гоголь", 2), ("Тургенев", 1)]
+
+# все авторы, в том числе без книг
+select(Author.name, func.count(Book.id)).outerjoin(Author.books).group_by(Author.id)
+# [("Пушкин", 2), ("Гоголь", 2), ("Тургенев", 1), ("Чехов", 0)]</code></pre>
+
+<div class="note warn">
+  <span class="title">JOIN по списку может дублировать строки</span>
+  <p>У «Евгения Онегина» два жанра. Запрос <code>select(Book).join(Book.genres).where(Genre.title.in_(["Роман", "Поэзия"]))</code> вернёт эту книгу дважды — по одному разу на каждый подошедший жанр. Добавьте <code>.distinct()</code> или используйте <code>any()</code> из предыдущего пункта: он дублей не даёт.</p>
+</div>
+
+<h3>Агрегаты и группировка</h3>
+<p>Агрегатные функции сворачивают много строк в одно значение.</p>
+<pre><code data-lang="py">from sqlalchemy import func
+
+count, copies, avg_year, first, last = (await session.execute(
+    select(
+        func.count(Book.id),
+        func.sum(Book.copies),
+        func.avg(Book.year),
+        func.min(Book.year),
+        func.max(Book.year),
+    )
+)).one()</code></pre>
+<p>Агрегаты пропускают <code>NULL</code>: книга без года не участвует в <code>avg(Book.year)</code>, но учитывается в <code>count(Book.id)</code>.</p>
+
+<p><code>group_by</code> считает агрегат отдельно для каждой группы. <code>label</code> даёт результату имя, по которому его удобно использовать дальше.</p>
+<pre><code data-lang="py">books_count = func.count(Book.id).label("books_count")
+
+stmt = (
+    select(Author.name, books_count)
+    .join(Author.books)
+    .group_by(Author.id)
+    .having(books_count &gt;= 2)       # условие на результат группировки
+    .order_by(books_count.desc())
+)
+for row in (await session.execute(stmt)).all():
+    print(row.name, row.books_count)</code></pre>
+<p>Разница между <code>where</code> и <code>having</code>: <code>where</code> отбирает строки <em>до</em> группировки («только книги после 1830 года»), <code>having</code> отбирает группы <em>после</em> («только авторы, у которых две книги и больше»).</p>
+
+<h3>Подзапросы</h3>
+<p>Подзапрос — запрос внутри запроса. Самый полезный вид — <strong>скалярный подзапрос</strong>: он возвращает одно значение для каждой строки внешнего запроса. Например, сколько экземпляров книги сейчас на руках:</p>
+<pre><code data-lang="py">active_loans = (
+    select(func.count(Loan.id))
+    .where(Loan.book_id == Book.id, Loan.returned_at.is_(None))
+    .scalar_subquery()
+)
+
+# сколько экземпляров свободно у каждой книги
+stmt = select(Book.title, (Book.copies - active_loans).label("available"))
+
+# только книги, которые сейчас можно выдать
+stmt = select(Book).where(Book.copies &gt; active_loans)</code></pre>
+<p>Условие <code>Loan.book_id == Book.id</code> связывает подзапрос с текущей книгой внешнего запроса. Ещё один пример подзапроса вы уже видели выше — подсчёт <code>total</code> для пагинации.</p>
+
+<h3>Проверка существования</h3>
+<p>Если нужно только узнать, есть ли такие строки, не загружайте их — спросите базу напрямую:</p>
+<pre><code data-lang="py">from sqlalchemy import exists
+
+has_debt = await session.scalar(
+    select(exists().where(Loan.reader_id == reader_id, Loan.returned_at.is_(None)))
+)   # True или False</code></pre>
+
+<h3>Даты и время</h3>
+<pre><code data-lang="py">from datetime import UTC, datetime, timedelta
+
+# выдачи, которые не вернули за 14 дней
+cutoff = datetime.now(UTC) - timedelta(days=14)
+stmt = select(Loan).where(Loan.returned_at.is_(None), Loan.issued_at &lt; cutoff)</code></pre>
+<div class="note bad">
+  <span class="title"><code>func.now()</code> в SQLite — это время UTC</span>
+  <p><code>server_default=func.now()</code> записывает время по Гринвичу. А <code>datetime.now()</code> без аргументов вернёт местное время: в Москве разница — три часа, и сравнения начнут «врать». Используйте <code>datetime.now(UTC)</code> везде, где пишете или сравниваете время.</p>
+</div>
+
+<h3>Обновление</h3>
+<p>Обычный путь — получить объект, поменять атрибуты, закоммитить. Сессия сама поймёт, какие поля изменились.</p>
+<pre><code data-lang="py">book = await session.get(Book, book_id)
+book.copies = 5
+await session.commit()</code></pre>
+<p>Для PATCH-эндпоинтов удобно обновлять только те поля, которые пришли в запросе:</p>
+<pre><code data-lang="py">for field, value in data.model_dump(exclude_unset=True).items():
+    setattr(book, field, value)
+await session.commit()</code></pre>
+<p>Если нужно изменить сразу много строк, не загружая их, есть массовый <code>update()</code>:</p>
+<pre><code data-lang="py">from sqlalchemy import update
+
+await session.execute(
+    update(Book).where(Book.year &lt; 1900).values(copies=Book.copies + 1)
+)
+await session.commit()</code></pre>
+
+<h3>Изменение связей многие ко многим</h3>
+<p>Связь через <code>secondary</code> меняется как обычный список: SQLAlchemy сама добавит или удалит строки в <code>book_genre</code>.</p>
+<pre><code data-lang="py">book = await session.scalar(
+    select(Book).where(Book.id == book_id).options(selectinload(Book.genres))
+)
+genre = await session.get(Genre, genre_id)
+
+book.genres.append(genre)    # привязать жанр
+book.genres.remove(genre)    # отвязать жанр
+await session.commit()</code></pre>
+<div class="note bad">
+  <span class="title">Сначала загрузить, потом менять</span>
+  <p>Чтобы добавить элемент в список, SQLAlchemy должна знать, что в нём уже лежит. Если получить книгу через <code>session.get()</code> без <code>selectinload</code>, вызов <code>book.genres.append(...)</code> упадёт с <code>MissingGreenlet</code> (подробнее в разделе 7). Исключение — новый объект: <code>Book(..., genres=[genre])</code> работает без подгрузки.</p>
+</div>
+<p>Если связь — отдельная модель (как <code>Loan</code>), меняйте её напрямую: создавайте и удаляйте объекты <code>Loan</code>.</p>
+
+<h3>Удаление</h3>
+<pre><code data-lang="py">book = await session.get(Book, book_id)
+await session.delete(book)   # в async-версии delete нужно ждать через await
+await session.commit()</code></pre>
+<p>Массово — через <code>delete(Book).where(...)</code> по аналогии с <code>update</code>. Учтите, что массовые операции не запускают ORM-каскады из <code>relationship(cascade=...)</code>, работают только правила <code>ondelete</code> в базе.</p>
+
+<h3>Сырой SQL</h3>
+<p>Иногда проще написать запрос на SQL: сложный отчёт или особенность конкретной базы. Для этого есть <code>text()</code>:</p>
+<pre><code data-lang="py">from sqlalchemy import text
+
+rows = (await session.execute(
+    text("SELECT title FROM books WHERE year &lt; :year ORDER BY year"),
+    {"year": 1840},
+)).all()</code></pre>
+<div class="note bad">
+  <span class="title">Только через параметры</span>
+  <p>Никогда не вставляйте значения в текст запроса через f-строку: <code>text(f"... WHERE title = '{title}'")</code>. Если пользователь пришлёт <code>' OR '1'='1</code>, запрос сделает не то, что вы задумали. Это и есть SQL-инъекция. Значения передаются только параметрами <code>:имя</code>. В задании по умолчанию используйте <code>select()</code>, а <code>text()</code> — только если можете объяснить, зачем.</p>
+</div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="loading">
+<h2><span class="n">7</span>Связи в async</h2>
+<p class="sec-meta">≈ 7 минут. Самая частая причина ошибок в асинхронной SQLAlchemy</p>
+
+<h3>Почему падает <code>book.author</code></h3>
+<p>По умолчанию связи загружаются <strong>лениво (lazy loading)</strong>: когда вы впервые обращаетесь к <code>book.author</code>, SQLAlchemy незаметно делает ещё один запрос в базу. В синхронном коде это просто работает. В асинхронном — нет: любой поход в базу должен быть явным, через <code>await</code>, а обращение к атрибуту ждать не умеет.</p>
+<pre><code data-lang="py">book = await session.get(Book, 1)
+print(book.author.name)
+# sqlalchemy.exc.MissingGreenlet: greenlet_spawn has not been called;
+# can't call await_() here. Was IO attempted in an unexpected place?</code></pre>
+<p>Перевод ошибки: «вы попытались сходить в базу там, где это нельзя». Решение — загрузить связь заранее, в том же запросе.</p>
+
+<h3>Жадная загрузка</h3>
+<pre><code data-lang="py">from sqlalchemy.orm import joinedload, selectinload
+
+stmt = (
+    select(Book)
+    .where(Book.id == book_id)
+    .options(selectinload(Book.author), selectinload(Book.genres))
+)
+book = await session.scalar(stmt)
+print(book.author.name, [g.title for g in book.genres])   # работает
+
+# вложенные связи: авторы → их книги → жанры этих книг
+stmt = select(Author).options(selectinload(Author.books).selectinload(Book.genres))</code></pre>
+
+<div class="table-wrap"><table class="stack">
+<thead><tr><th></th><th><code>selectinload</code></th><th><code>joinedload</code></th></tr></thead>
+<tbody>
+<tr><td>Как работает</td><td>второй запрос: <code>SELECT ... WHERE id IN (1, 2, 3)</code></td><td>тот же запрос с <code>LEFT OUTER JOIN</code></td></tr>
+<tr><td>Подходит для</td><td>списков: <code>author.books</code>, <code>book.genres</code></td><td>одиночных объектов: <code>book.author</code></td></tr>
+<tr><td class="con">Подвох</td><td>на один запрос больше</td><td>со списками строки дублируются, нужен <code>.unique()</code> у результата, иначе ошибка</td></tr>
+</tbody></table></div>
+<p>Если сомневаетесь — берите <code>selectinload</code>, он работает предсказуемо в обоих случаях.</p>
+
+<h3>Проблема N+1</h3>
+<p>Представьте: вы загрузили 20 книг одним запросом, а потом в цикле обратились к автору каждой. В синхронном коде это 1 + 20 = 21 запрос, отсюда название «N+1». На 20 книгах незаметно, на 10 000 — приложение встаёт. С <code>selectinload(Book.author)</code> будет ровно 2 запроса при любом количестве книг. Включите <code>echo=True</code> и посчитайте запросы в логе — это лучший способ поймать N+1.</p>
+<p>В асинхронном коде N+1 обычно сразу превращается в <code>MissingGreenlet</code>, так что async вас здесь даже страхует.</p>
+
+<h3>Страховка на уровне модели</h3>
+<pre><code data-lang="py">class Author(Base):
+    # ...
+    books: Mapped[list["Book"]] = relationship(back_populates="author", lazy="raise")</code></pre>
+<p>С <code>lazy="raise"</code> обращение к незагруженной связи сразу даёт понятную ошибку <code>'Author.books' is not available due to lazy='raise'</code> вместо загадочного <code>MissingGreenlet</code>.</p>
+
+<h3>Если объект уже загружен</h3>
+<p>Например, вы только что создали книгу и хотите вернуть её вместе с автором. Подгрузить связь у существующего объекта можно так:</p>
+<pre><code data-lang="py">session.add(book)
+await session.commit()
+await session.refresh(book, ["author"])   # явно подгрузить связь author
+return book</code></pre>
+
+<div class="note bad">
+  <span class="title">Ошибка проявится в FastAPI, а не в вашем коде</span>
+  <p>Если в <code>response_model</code> есть вложенная схема (книга с автором), FastAPI сам обратится к <code>book.author</code>, когда будет превращать ответ в JSON. Если связь не загружена, придёт ошибка <code>ResponseValidationError</code> с текстом <code>Error extracting attribute</code>, а настоящая причина — <code>MissingGreenlet</code> — будет спрятана внутри сообщения. Смотрите на схему ответа и загружайте всё, что в ней есть.</p>
+</div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="tx">
+<h2><span class="n">8</span>Транзакции</h2>
+<p class="sec-meta">≈ 5 минут</p>
+
+<p><strong>Транзакция</strong> — группа изменений, которая применяется целиком или не применяется вовсе. Выдача книги — это проверка остатка и запись о выдаче. Если вторая часть упала, первая не должна остаться наполовину сделанной.</p>
+
+<h3>Как это устроено в сессии</h3>
+<ul>
+<li>Транзакция начинается сама при первом обращении к базе.</li>
+<li><code>await session.commit()</code> фиксирует всё сделанное.</li>
+<li><code>await session.rollback()</code> отменяет всё с момента последнего коммита.</li>
+<li>Если сессию закрыли без коммита, изменения пропадают. Это частая причина «почему ничего не сохранилось».</li>
+</ul>
+<p>Правило: <strong>один коммит в конце операции</strong>, а не после каждого <code>add</code>. Тогда операция атомарна.</p>
+
+<h3>Сессия как Unit of Work</h3>
+<p>Сессия устроена по паттерну <strong>Unit of Work</strong> («единица работы»): она не ходит в базу на каждое действие, а копит изменения — что добавили, что поменяли, что удалили — и при <code>flush</code> или <code>commit</code> отправляет всё разом, сама расставляя запросы в правильном порядке.</p>
+<pre><code data-lang="py">author = Author(name="Булгаков")
+book = Book(title="Белая гвардия", isbn="9785170000003", author=author)
+session.add(book)
+book.copies = 3          # объект ещё не в базе — это не будет отдельным UPDATE
+
+await session.commit()
+# INSERT INTO authors ...   — сначала автор, потому что книга на него ссылается
+# INSERT INTO books ...     — потом книга, сразу с copies = 3</code></pre>
+<p>Поэтому порядок <code>add</code> не важен, а ошибка в середине операции не оставит в базе половину изменений.</p>
+
+<h3><code>flush</code> и <code>commit</code></h3>
+<p><code>flush()</code> отправляет накопленные изменения в базу, но не завершает транзакцию. Это нужно, когда вам уже нужен <code>id</code> нового объекта, а коммитить ещё рано.</p>
+<pre><code data-lang="py">reader = Reader(email="a@b.c", full_name="Иван")
+session.add(reader)
+print(reader.id)        # None
+await session.flush()
+print(reader.id)        # 1, но транзакция ещё открыта
+await session.rollback()   # и всё отменилось, читателя в базе нет</code></pre>
+<p>Перед каждым запросом сессия делает <code>flush</code> автоматически, чтобы запрос видел ваши несохранённые изменения.</p>
+
+<h3>Блок <code>begin()</code></h3>
+<pre><code data-lang="py">async with session.begin():
+    session.add(Loan(book_id=1, reader_id=1))
+    # ... ещё изменения
+# здесь commit произошёл сам; если внутри было исключение — rollback</code></pre>
+
+<h3>Ошибки целостности</h3>
+<p>Если нарушено ограничение (повторный <code>isbn</code>, несуществующий автор), на <code>commit</code> вылетит <code>IntegrityError</code>. После неё сессию нужно откатить, иначе любой следующий запрос упадёт с <code>PendingRollbackError</code>.</p>
+<pre><code data-lang="py">from sqlalchemy.exc import IntegrityError
+
+session.add(book)
+try:
+    await session.commit()
+except IntegrityError:
+    await session.rollback()
+    raise HTTPException(status_code=409, detail="Книга с таким ISBN уже есть")</code></pre>
+
+<h3>Что такое <code>expire_on_commit=False</code></h3>
+<p>По умолчанию после коммита сессия помечает все объекты устаревшими: при следующем обращении к атрибуту она перечитает его из базы. В async это перечитывание опять превращается в <code>MissingGreenlet</code>. Поэтому в <code>async_sessionmaker</code> мы выключили это поведение: после коммита объект остаётся с теми значениями, что были, и его можно вернуть из эндпоинта.</p>
+</section>
+
+<!-- ============ 9 ============ -->
+<section id="pydantic">
+<h2><span class="n">9</span>ORM и Pydantic</h2>
+<p class="sec-meta">≈ 4 минуты</p>
+
+<p>Модель SQLAlchemy и схема Pydantic отвечают за разное. Модель описывает, <strong>как данные хранятся</strong>. Схема описывает, <strong>что API принимает и отдаёт</strong>. Это не одно и то же: у пользователя в базе есть хэш пароля, но в ответе API его быть не должно.</p>
+
+<h3>Отдельные схемы под разные задачи</h3>
+<span class="file">app/schemas.py</span>
+<pre><code data-lang="py">from pydantic import BaseModel, ConfigDict, Field
+
+
+class BookCreate(BaseModel):          # что приходит в POST
+    title: str = Field(min_length=1, max_length=200)
+    isbn: str = Field(min_length=10, max_length=13)
+    year: int | None = None
+    author_id: int
+
+
+class BookUpdate(BaseModel):          # что приходит в PATCH: всё необязательно
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    year: int | None = None
+
+
+class BookRead(BaseModel):            # что уходит в ответе
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    isbn: str
+    year: int | None
+    author_id: int
+
+
+class BookWithAuthor(BookRead):       # ответ с вложенным автором
+    author: AuthorRead</code></pre>
+<ul>
+<li>В <code>Create</code> нет <code>id</code> и <code>created_at</code> — их выдаёт база.</li>
+<li>В <code>Update</code> все поля необязательны, а <code>model_dump(exclude_unset=True)</code> вернёт только присланные (раздел 6).</li>
+<li><code>from_attributes=True</code> разрешает Pydantic читать данные из атрибутов объекта, а не только из словаря. Без этого FastAPI не сможет превратить модель SQLAlchemy в ответ.</li>
+</ul>
+
+<h3>В эндпоинте</h3>
+<pre><code data-lang="py">@app.post("/books", response_model=BookRead, status_code=201)
+async def create_book(data: BookCreate, session: SessionDep):
+    book = Book(**data.model_dump())
+    session.add(book)
+    await session.commit()
+    return book   # FastAPI сам превратит объект в BookRead</code></pre>
+<p>Если <code>response_model</code> вложенный, как <code>BookWithAuthor</code>, не забудьте загрузить связь (раздел 7).</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="layers">
+<h2><span class="n">10</span>Где держать код с БД <span class="badge">дополнительно</span></h2>
+<p class="sec-meta">≈ 5 минут</p>
+
+<p>Единственно правильного ответа нет. Ниже два крайних варианта; выберите свой и будьте готовы объяснить выбор.</p>
+
+<h3>Вариант А: запросы прямо в эндпоинте</h3>
+<pre><code data-lang="py">@app.get("/books/{book_id}", response_model=BookWithAuthor)
+async def get_book(book_id: int, session: SessionDep):
+    stmt = select(Book).where(Book.id == book_id).options(selectinload(Book.author))
+    book = await session.scalar(stmt)
+    if book is None:
+        raise HTTPException(404, "Книга не найдена")
+    return book</code></pre>
+<div class="pc">
+  <div class="plus"><h4>Плюсы</h4><ul><li>всё в одном месте, легко читать</li><li>мало файлов</li></ul></div>
+  <div class="minus"><h4>Минусы</h4><ul><li>один и тот же запрос копируется в несколько эндпоинтов</li><li>бизнес-логику нельзя проверить без HTTP</li><li>эндпоинты быстро разрастаются</li></ul></div>
+</div>
+
+<h3>Вариант Б: отдельный слой сервисов</h3>
+<span class="file">app/services/loans.py</span>
+<pre><code data-lang="py">class NoCopiesLeft(Exception):
+    pass
+
+
+async def issue_book(session: AsyncSession, book_id: int, reader_id: int) -&gt; Loan:
+    book = await session.get(Book, book_id)
+    if book is None:
+        raise LookupError("book not found")
+
+    active = await session.scalar(
+        select(func.count())
+        .select_from(Loan)
+        .where(Loan.book_id == book_id, Loan.returned_at.is_(None))
+    )
+    if active &gt;= book.copies:
+        raise NoCopiesLeft()
+
+    loan = Loan(book_id=book_id, reader_id=reader_id)
+    session.add(loan)
+    await session.commit()
+    return loan</code></pre>
+<p>Эндпоинт только принимает запрос, вызывает сервис и превращает исключения в HTTP-ответы. Иногда добавляют ещё слой <strong>репозиториев</strong> — классы, в которых живут только запросы к базе, а сервисы содержат только правила.</p>
+<div class="pc">
+  <div class="plus"><h4>Плюсы</h4><ul><li>логику легко покрыть unit-тестами</li><li>один сервис можно вызвать из разных эндпоинтов</li><li>эндпоинты короткие</li></ul></div>
+  <div class="minus"><h4>Минусы</h4><ul><li>больше файлов и шаблонного кода</li><li>нужно договориться, кто делает <code>commit</code>: если каждый сервис коммитит сам, два вызова подряд — это две транзакции, и при ошибке во втором первый уже не откатится</li></ul></div>
+</div>
+<div class="note ok">
+  <span class="title">Разумная середина</span>
+  <p>Простой CRUD держать в эндпоинтах, а всё, где есть правила (проверки, расчёты, несколько таблиц сразу), выносить в сервисы.</p>
+</div>
+</section>
+
+<!-- ============ 11 ============ -->
+<section id="alembic">
+<h2><span class="n">11</span>Alembic</h2>
+<p class="sec-meta">≈ 10 минут</p>
+
+<h3>Зачем нужны миграции</h3>
+<p>Есть соблазн создавать таблицы через <code>Base.metadata.create_all()</code>. Но эта функция только создаёт недостающие таблицы и никогда не меняет существующие: добавили поле в модель — в базе его не появится. А пересоздать базу, когда в ней уже есть данные, нельзя.</p>
+<p><strong>Миграция</strong> — файл с шагом изменения схемы: «добавить таблицу», «добавить столбец». У каждого шага есть <code>upgrade()</code> (применить) и <code>downgrade()</code> (откатить). Миграции выстраиваются в цепочку, а в самой базе в таблице <code>alembic_version</code> записано, до какого шага она обновлена. Это как git, только для структуры базы.</p>
+
+<h3>Установка в проект</h3>
+<pre><code data-lang="bash">alembic init -t async migrations</code></pre>
+<p>Флаг <code>-t async</code> выбирает шаблон для асинхронного драйвера. Появятся:</p>
+<ul>
+<li><code>alembic.ini</code> — настройки Alembic;</li>
+<li><code>migrations/env.py</code> — скрипт, который подключается к базе и запускает миграции;</li>
+<li><code>migrations/versions/</code> — сюда будут складываться файлы миграций.</li>
+</ul>
+
+<h3>Настройка <code>env.py</code></h3>
+<p>Нужно поправить четыре места. Остальное в файле оставьте как есть.</p>
+<span class="file">migrations/env.py</span>
+<pre><code data-lang="py">from alembic import context
+
+from app.db import DATABASE_URL, Base
+import app.models  # noqa: F401  — без импорта Alembic не увидит таблицы
+
+config = context.config
+config.set_main_option("sqlalchemy.url", DATABASE_URL)   # 1. URL из приложения
+
+# ...
+
+target_metadata = Base.metadata                           # 2. было None
+
+
+def run_migrations_offline() -&gt; None:
+    # ...
+    context.configure(
+        url=url,
+        target_metadata=target_metadata,
+        literal_binds=True,
+        dialect_opts={"paramstyle": "named"},
+        render_as_batch=True,                             # 3.
+    )
+    # ...
+
+
+def do_run_migrations(connection: Connection) -&gt; None:
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        render_as_batch=True,                             # 4.
+    )
+    # ...</code></pre>
+<p><strong>Зачем <code>render_as_batch=True</code>.</strong> SQLite почти не умеет менять существующие таблицы: переименовать или удалить столбец, поменять ограничение. В batch-режиме Alembic обходит это так: создаёт новую таблицу с нужной структурой, копирует в неё данные, удаляет старую и переименовывает новую. Для SQLite этот флаг обязателен.</p>
+<p>Строку <code>sqlalchemy.url = driver://...</code> в <code>alembic.ini</code> можно не трогать — мы перезаписываем её в <code>env.py</code>, чтобы URL хранился в одном месте.</p>
+
+<div class="note ok">
+  <span class="title">Понятные имена файлов</span>
+  <p>В <code>alembic.ini</code> есть закомментированная строка <code>file_template</code>. Если её раскомментировать, файлы миграций будут называться с датой, например <code>2026_10_30_2308-009f597e21e3_initial_tables.py</code>, и в папке их легко отсортировать.</p>
+</div>
+
+<h3>Рабочий цикл</h3>
+<ol>
+<li>Изменили модель в <code>models.py</code>.</li>
+<li>Сгенерировали миграцию:
+<pre><code data-lang="bash">alembic revision --autogenerate -m "add language to books"</code></pre></li>
+<li><strong>Открыли файл и прочитали его.</strong> Autogenerate — помощник, а не автопилот (ниже — где он ошибается).</li>
+<li>Применили:
+<pre><code data-lang="bash">alembic upgrade head</code></pre></li>
+<li>Проверили откат: <code>alembic downgrade -1</code>, потом снова <code>alembic upgrade head</code>.</li>
+<li>Закоммитили миграцию в git вместе с изменением модели.</li>
+</ol>
+
+<div class="table-wrap"><table>
+<thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+<tbody>
+<tr><td><code>alembic upgrade head</code></td><td>применить все новые миграции</td></tr>
+<tr><td><code>alembic downgrade -1</code></td><td>откатить последнюю</td></tr>
+<tr><td><code>alembic current</code></td><td>на какой миграции сейчас база</td></tr>
+<tr><td><code>alembic history</code></td><td>список всех миграций</td></tr>
+<tr><td><code>alembic check</code></td><td>проверить, что модели и миграции совпадают</td></tr>
+<tr><td><code>alembic revision -m "..."</code></td><td>создать пустую миграцию, чтобы написать её руками</td></tr>
+</tbody></table></div>
+
+<h3>Где autogenerate ошибается</h3>
+<p>Autogenerate сравнивает модели со структурой базы и пишет разницу. Но он видит только структуру, а не ваши намерения. Пример: переименовали <code>year</code> в <code>published_year</code> и добавили обязательное поле <code>language</code>. Вот что он сгенерирует:</p>
+<pre><code data-lang="py">def upgrade() -&gt; None:
+    with op.batch_alter_table('books', schema=None) as batch_op:
+        batch_op.add_column(sa.Column('published_year', sa.Integer(), nullable=True))
+        batch_op.add_column(sa.Column('language', sa.String(length=2), nullable=False))
+        batch_op.drop_column('year')</code></pre>
+<p>Здесь две проблемы:</p>
+<ul>
+<li><strong>Переименование превратилось в «удалить и создать».</strong> Все годы издания будут потеряны.</li>
+<li><strong>Обязательный столбец без значения.</strong> В таблице уже есть книги, а значения для <code>language</code> у них нет. Миграция упадёт.</li>
+</ul>
+<p>Исправленная версия: переименовываем явно, а новый столбец добавляем в три шага. Шаг с <code>UPDATE</code> называют <strong>data-миграцией</strong>: она меняет не структуру, а сами данные, и autogenerate такое не пишет никогда.</p>
+<pre><code data-lang="py">def upgrade() -&gt; None:
+    # 1. Переименование вместо drop + add
+    with op.batch_alter_table("books") as batch_op:
+        batch_op.alter_column("year", new_column_name="published_year")
+        # 2. Новый столбец пока разрешает NULL — в таблице уже есть строки
+        batch_op.add_column(sa.Column("language", sa.String(length=2), nullable=True))
+
+    # 3. Data-миграция: заполняем старые строки
+    op.execute("UPDATE books SET language = 'ru' WHERE language IS NULL")
+
+    # 4. Теперь можно запретить NULL
+    with op.batch_alter_table("books") as batch_op:
+        batch_op.alter_column("language", existing_type=sa.String(length=2), nullable=False)
+
+
+def downgrade() -&gt; None:
+    with op.batch_alter_table("books") as batch_op:
+        batch_op.drop_column("language")
+        batch_op.alter_column("published_year", new_column_name="year")</code></pre>
+<p>Альтернатива для простых случаев — задать столбцу <code>server_default</code>: тогда база сама подставит значение в существующие строки.</p>
+
+<h3>Правила работы с миграциями</h3>
+<ul>
+<li><strong>Не редактируйте миграцию, которую уже применили</strong> у себя или закоммитили. Нужны изменения — делайте новую миграцию.</li>
+<li><strong>Одна миграция — одно логическое изменение</strong> с понятным сообщением.</li>
+<li><strong>Всегда пишите и проверяйте <code>downgrade</code>.</strong></li>
+<li><strong>Миграции — в git, файл базы — нет.</strong> Добавьте <code>*.db</code> в <code>.gitignore</code>: у каждого своя база, которая создаётся командой <code>alembic upgrade head</code>.</li>
+<li><strong>Не смешивайте Alembic и <code>create_all()</code></strong> в коде приложения. Таблицы создаёт только Alembic.</li>
+</ul>
+
+<div class="note bad">
+  <span class="title">Миграция упала посередине</span>
+  <p>В SQLite неудачная batch-миграция может оставить временную таблицу <code>_alembic_tmp_books</code>, и следующий запуск упадёт с <code>table _alembic_tmp_books already exists</code>. На учебном проекте проще всего удалить файл базы и выполнить <code>alembic upgrade head</code> заново. Если данные жалко — удалите временную таблицу вручную через просмотрщик базы.</p>
+</div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section id="tests">
+<h2><span class="n">12</span>БД в тестах <span class="badge">дополнительно</span></h2>
+<p class="sec-meta">≈ 5 минут</p>
+
+<p>Идея: каждый тест получает свою новую пустую базу в памяти. Тесты не мешают друг другу и не трогают вашу рабочую <code>library.db</code>.</p>
+<pre><code data-lang="bash">pip install pytest pytest-asyncio httpx</code></pre>
+<span class="file">pytest.ini</span>
+<pre><code data-lang="ini">[pytest]
+asyncio_mode = auto</code></pre>
+<p><code>asyncio_mode = auto</code> позволяет писать тесты как <code>async def</code> без дополнительных декораторов.</p>
+
+<span class="file">tests/conftest.py</span>
+<pre><code data-lang="py">from collections.abc import AsyncIterator
+
+import pytest
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import StaticPool
+
+from app.db import Base, get_session
+from app.main import app
+
+
+@pytest.fixture
+async def session() -&gt; AsyncIterator[AsyncSession]:
+    engine = create_async_engine(
+        "sqlite+aiosqlite:///:memory:",
+        poolclass=StaticPool,  # одно соединение, иначе у каждого — своя пустая база
+    )
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    TestSession = async_sessionmaker(engine, expire_on_commit=False)
+    async with TestSession() as s:
+        yield s
+
+    await engine.dispose()
+
+
+@pytest.fixture
+async def client(session: AsyncSession) -&gt; AsyncIterator[AsyncClient]:
+    async def override_get_session():
+        yield session
+
+    app.dependency_overrides[get_session] = override_get_session
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()</code></pre>
+<ul>
+<li><code>:memory:</code> — база живёт в оперативной памяти и исчезает после теста.</li>
+<li><code>StaticPool</code> нужен потому, что каждая in-memory база привязана к своему соединению. С одним общим соединением все запросы теста видят одну и ту же базу.</li>
+<li>В тестах <code>create_all()</code> допустим: здесь не нужно сохранять данные между запусками.</li>
+<li><code>dependency_overrides</code> подменяет зависимость: эндпоинты получат тестовую сессию вместо настоящей.</li>
+</ul>
+
+<span class="file">tests/test_books.py</span>
+<pre><code data-lang="py">from app.models import Author, Book
+
+
+async def test_create_and_get_book(client):
+    r = await client.post("/authors", json={"name": "Пушкин"})
+    assert r.status_code == 201
+    author_id = r.json()["id"]
+
+    r = await client.post(
+        "/books",
+        json={"title": "Евгений Онегин", "isbn": "9785170000001", "author_id": author_id},
+    )
+    assert r.status_code == 201
+
+    r = await client.get(f"/books/{r.json()['id']}")
+    assert r.json()["author"]["name"] == "Пушкин"
+
+
+async def test_duplicate_isbn_returns_409(client, session):
+    session.add(Author(id=1, name="Гоголь"))
+    session.add(Book(title="Нос", isbn="1111111111", author_id=1))
+    await session.commit()
+
+    r = await client.post("/books", json={"title": "Шинель", "isbn": "1111111111", "author_id": 1})
+    assert r.status_code == 409</code></pre>
+<p>Во втором тесте данные подготовлены напрямую через сессию — так быстрее, чем создавать их через API. Запуск: <code>pytest</code> из корня проекта.</p>
+</section>
+
+<!-- ============ 14 ============ -->
+<section id="links">
+<h2><span class="n">13</span>Ссылки</h2>
+<p class="sec-meta">≈ 1 минута</p>
+<p>Официальная документация на английском — она всегда точнее статей и ответов на форумах. Если в найденном примере видите <code>session.query</code> или <code>declarative_base</code>, пример устарел (раздел 3).</p>
+<ul>
+<li><a href="https://docs.sqlalchemy.org/en/21/tutorial/index.html">SQLAlchemy Unified Tutorial</a> — главный учебник по 2.x, читать с раздела про ORM.</li>
+<li><a href="https://docs.sqlalchemy.org/en/21/orm/extensions/asyncio.html">SQLAlchemy asyncio</a> — всё про асинхронный режим и ленивую загрузку.</li>
+<li><a href="https://docs.sqlalchemy.org/en/21/orm/queryguide/relationships.html">Relationship Loading Techniques</a> — <code>selectinload</code>, <code>joinedload</code> и остальные.</li>
+<li><a href="https://alembic.sqlalchemy.org/en/latest/tutorial.html">Alembic Tutorial</a> — первые шаги.</li>
+<li><a href="https://alembic.sqlalchemy.org/en/latest/batch.html">Alembic batch migrations</a> — подробно про SQLite и <code>render_as_batch</code>.</li>
+<li><a href="https://docs.pydantic.dev/latest/concepts/models/">Pydantic Models</a> — в том числе <code>from_attributes</code>.</li>
+</ul>
+</section>
+
+
+</main>
+</div>
+
+<script>
+(function () {
+  // ---------- mobile toc ----------
+  var src = document.getElementById("toc-list");
+  var dst = document.getElementById("toc-list-mobile");
+  if (src && dst) dst.innerHTML = src.innerHTML;
+  document.querySelectorAll(".toc-mobile a").forEach(function (a) {
+    a.addEventListener("click", function () { a.closest("details").open = false; });
+  });
+
+  // ---------- active section in toc ----------
+  var links = Array.prototype.slice.call(document.querySelectorAll("#toc-list a"));
+  if ("IntersectionObserver" in window && links.length) {
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting && byId[e.target.id]) {
+          links.forEach(function (a) { a.classList.remove("active"); });
+          byId[e.target.id].classList.add("active");
+        }
+      });
+    }, { rootMargin: "0px 0px -75% 0px" });
+    document.querySelectorAll("main section[id]").forEach(function (s) { obs.observe(s); });
+  }
+
+  // ---------- labels for stacked tables on mobile ----------
+  document.querySelectorAll("table.stack").forEach(function (t) {
+    var heads = Array.prototype.map.call(t.querySelectorAll("thead th"), function (th) { return th.textContent.trim(); });
+    t.querySelectorAll("tbody tr").forEach(function (tr) {
+      Array.prototype.forEach.call(tr.children, function (td, i) { td.setAttribute("data-label", heads[i] || ""); });
+    });
+  });
+
+  // ---------- tiny syntax highlighter ----------
+  function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  var PY_KW = "async|await|def|class|return|import|from|as|if|else|elif|for|in|with|try|except|finally|raise|None|True|False|and|or|not|is|yield|lambda|pass|while|assert|del|global";
+  var PY_BI = "int|str|bool|float|list|dict|tuple|set|self|print|len|setattr|getattr|isinstance|super";
+  var rules = {
+    py: new RegExp(
+      '(#[^\\n]*)|("""[\\s\\S]*?"""|\'\'\'[\\s\\S]*?\'\'\'|[rbf]?"(?:\\\\.|[^"\\\\\\n])*"|[rbf]?\'(?:\\\\.|[^\'\\\\\\n])*\')' +
+      '|(@[A-Za-z_][\\w.]*)|\\b(' + PY_KW + ')\\b|\\b(\\d+(?:\\.\\d+)?)\\b|\\b(' + PY_BI + '|[A-Z][A-Za-z0-9_]*)\\b', "g"),
+    sql: /(--[^\n]*)|('(?:[^'])*')|()\b(SELECT|FROM|WHERE|ORDER|BY|DESC|ASC|LIMIT|OFFSET|JOIN|ON|INSERT|INTO|VALUES|UPDATE|SET|DELETE|NULL|IS|NOT|AND|OR|IN|LIKE|GROUP|COUNT|CREATE|TABLE|PRAGMA|PRIMARY|KEY|FOREIGN|REFERENCES|AS)\b|\b(\d+)\b()/g,
+    bash: /(#[^\n]*)|("(?:[^"\\]|\\.)*"|'[^']*')()()()()/g,
+    ini: /([#;][^\n]*)|()()()()()/g
+  };
+  var cls = [null, "c", "s", "at", "k", "d", "t"];
+  document.querySelectorAll("pre code[data-lang]").forEach(function (el) {
+    var re = rules[el.getAttribute("data-lang")];
+    if (!re) return;
+    var text = el.textContent, out = "", last = 0, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(text)) !== null) {
+      if (m[0] === "") { re.lastIndex++; continue; }
+      out += esc(text.slice(last, m.index));
+      var k = 1; while (k < m.length && !m[k]) k++;
+      out += '<span class="' + (cls[k] || "") + '">' + esc(m[0]) + "</span>";
+      last = m.index + m[0].length;
+    }
+    el.innerHTML = out + esc(text.slice(last));
+  });
+})();
+</script>
+</body>
+</html>

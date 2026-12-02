@@ -1,0 +1,8 @@
+$kind: collection
+description: "Коллекция API backend-магазина дронов «АэроТочка». Включает все 23 маршрута, объявленные в текущих FastAPI-роутерах: дроны, запчасти, покупатели и лицензии. Перед запуском установите baseUrl. По умолчанию: http://127.0.0.1:8000. Создающие запросы автоматически сохраняют идентификаторы в переменные коллекции."
+variables:
+  baseUrl: http://127.0.0.1:8000
+  droneId: REPLACE_WITH_DRONE_UUID
+  customerId: REPLACE_WITH_CUSTOMER_UUID
+  partId: REPLACE_WITH_PART_UUID
+  licenseId: REPLACE_WITH_LICENSE_UUID

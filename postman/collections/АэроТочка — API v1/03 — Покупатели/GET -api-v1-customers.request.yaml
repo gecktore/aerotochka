@@ -1,0 +1,14 @@
+$kind: http-request
+name: GET /api/v1/customers
+description: Список покупателей; phone — точное совпадение.
+url: "{{baseUrl}}/api/v1/customers?phone=%2B79161234567&limit=20&offset=0"
+method: GET
+queryParams:
+  phone: "%2B79161234567"
+  limit: "20"
+  offset: "0"
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 2000

@@ -1,0 +1,17 @@
+$kind: http-request
+name: GET /api/v1/drones
+description: Список дронов с комбинируемыми фильтрами и пагинацией.
+url: "{{baseUrl}}/api/v1/drones?purpose=fpv&max_rank=PRO&status=in_stock&max_price=5000000&limit=10&offset=0"
+method: GET
+queryParams:
+  purpose: fpv
+  max_rank: PRO
+  status: in_stock
+  max_price: "5000000"
+  limit: "10"
+  offset: "0"
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 2000

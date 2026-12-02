@@ -1,0 +1,24 @@
+$kind: http-request
+name: POST /api/v1/customers
+description: "Создать покупателя. Телефон: +7 и 10 цифр. Email необязателен."
+url: "{{baseUrl}}/api/v1/customers"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "full_name": "Иванов Иван Иванович",
+      "phone": "+79161234567",
+      "email": "ivanov@example.com",
+      "birth_date": "1995-04-12"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('customerId', data['id']);
+    language: text/javascript
+order: 1000

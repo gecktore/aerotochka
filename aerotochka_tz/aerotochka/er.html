@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ER-схема «АэроТочка»</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #f6f7f9; --canvas: #fbfbfc; --dot: #d5d9e0; --panel: #ffffff; --fg: #1b2230; --muted: #667085; --faint: #98a2b3;
+  --rule: #e4e7ec; --soft: #f2f4f7; --card: #ffffff; --row-hl: #eef4ff; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 4px 14px rgba(16,24,40,.08);
+  --accent: #2456b8; --line: #7b8aa3; --line-hl: #2456b8; --enum-line: #a3adbd;
+  --pk: #b7791f; --pk-bg: #fdf3dc; --fk: #2456b8; --fk-bg: #e7eefb; --uk: #11845b; --uk-bg: #e1f5ec;
+  --c-customer: #2f6fe0; --c-license: #7c4ddb; --c-drone: #0d8f7f; --c-part: #d9761a; --c-enum: #5d6b82;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1218; --canvas: #12161d; --dot: #262c37; --panel: #161a22; --fg: #e4e8ef; --muted: #9aa4b5; --faint: #6b7586;
+  --rule: #262c37; --soft: #1c212b; --card: #191e27; --row-hl: #1d2a42; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
+  --accent: #8db0f6; --line: #6f7c92; --line-hl: #8db0f6; --enum-line: #4d5768;
+  --pk: #e7b54f; --pk-bg: #2e2612; --fk: #8db0f6; --fk-bg: #1b2740; --uk: #4fcf9a; --uk-bg: #12291f;
+  --c-customer: #3b78e7; --c-license: #8a5ee6; --c-drone: #129a89; --c-part: #e0842b; --c-enum: #55627a;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1218; --canvas: #12161d; --dot: #262c37; --panel: #161a22; --fg: #e4e8ef; --muted: #9aa4b5; --faint: #6b7586;
+  --rule: #262c37; --soft: #1c212b; --card: #191e27; --row-hl: #1d2a42; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 18px rgba(0,0,0,.35);
+  --accent: #8db0f6; --line: #6f7c92; --line-hl: #8db0f6; --enum-line: #4d5768;
+  --pk: #e7b54f; --pk-bg: #2e2612; --fk: #8db0f6; --fk-bg: #1b2740; --uk: #4fcf9a; --uk-bg: #12291f;
+  --c-customer: #3b78e7; --c-license: #8a5ee6; --c-drone: #129a89; --c-part: #e0842b; --c-enum: #55627a;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); overflow: hidden; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { display: grid; grid-template-rows: auto 1fr; height: 100vh; height: 100dvh; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 10px max(14px, env(safe-area-inset-left)) 10px max(14px, env(safe-area-inset-left)); background: var(--panel); border-bottom: 1px solid var(--rule); min-width: 0; }
+.bar h1 { margin: 0; font-size: 16px; font-weight: 700; white-space: nowrap; }
+.bar .sub { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.tools { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0 10px; border: 1px solid var(--rule); background: var(--card); border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--fk-bg); border-color: var(--accent); color: var(--accent); }
+.btn svg { width: 16px; height: 16px; }
+.zoomval { font: 500 12px var(--mono); color: var(--muted); width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+.sep { width: 1px; height: 22px; background: var(--rule); margin: 0 4px; }
+.only-narrow { display: none; }
+
+.body { position: relative; display: grid; grid-template-columns: 250px 1fr; min-height: 0; }
+.side { background: var(--panel); border-right: 1px solid var(--rule); overflow-y: auto; padding: 14px 12px 20px; }
+.side h2 { margin: 6px 6px 8px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); }
+.side h2 + .list { margin-bottom: 18px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list button { width: 100%; display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; padding: 7px 8px; border: 0; background: none; border-radius: 7px; cursor: pointer; text-align: left; }
+.list button:hover, .list button.on { background: var(--soft); }
+.list .dot { width: 10px; height: 10px; border-radius: 3px; }
+.list .nm { font: 500 13px var(--mono); }
+.list .ru { display: block; font: 12px var(--sans); color: var(--muted); }
+.list .cnt { font: 12px var(--mono); color: var(--faint); }
+.legend { margin: 0 6px; display: grid; gap: 9px; font-size: 13px; color: var(--muted); }
+.legend .li { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 10px; }
+.legend svg { width: 58px; height: 18px; overflow: visible; }
+.hint { margin: 18px 6px 0; padding: 10px 12px; background: var(--soft); border-radius: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+.hint b { color: var(--fg); font-weight: 600; }
+
+.vp { position: relative; overflow: hidden; background-color: var(--canvas); background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.vp.panning { cursor: grabbing; }
+.world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+svg.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+
+.card { position: absolute; background: var(--card); border: 1px solid var(--rule); border-radius: 10px; box-shadow: var(--shadow); cursor: grab; transition: opacity .15s, box-shadow .15s; }
+.card.dragging { cursor: grabbing; box-shadow: 0 10px 30px rgba(16,24,40,.22); z-index: 5; }
+.card .hd { padding: 9px 12px 8px; border-radius: 9px 9px 0 0; color: #fff; background: var(--c); display: flex; align-items: baseline; gap: 8px; }
+.card .hd .tt { font: 600 13.5px var(--mono); letter-spacing: .01em; }
+.card .hd .ru { font-size: 12px; opacity: .85; margin-left: auto; white-space: nowrap; }
+.card.enum .hd .tag { font: 600 10px var(--sans); text-transform: uppercase; letter-spacing: .06em; background: rgba(255,255,255,.22); padding: 1px 6px; border-radius: 99px; margin-left: auto; }
+.row { border-top: 1px solid var(--rule); padding: 0 12px; transition: background .12s; }
+.row:first-child { border-top: 0; }
+.row .ln { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; height: 30px; gap: 6px; }
+.row .k { font: 600 9.5px var(--mono); border-radius: 4px; padding: 1px 0; text-align: center; width: 24px; }
+.k-PK { color: var(--pk); background: var(--pk-bg); } .k-FK { color: var(--fk); background: var(--fk-bg); } .k-UK { color: var(--uk); background: var(--uk-bg); }
+.row .fn { font: 500 13px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .ft { font: 12px var(--mono); color: var(--muted); white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+.row .ft.enumt { color: var(--c-enum); }
+:root[data-theme="dark"] .row .ft.enumt { color: #9fb0cc; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .row .ft.enumt { color: #9fb0cc; } }
+.row .nl { font: 600 9.5px var(--sans); color: var(--faint); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; line-height: 15px; }
+.row .note { font-size: 11.5px; color: var(--faint); margin: -6px 0 6px 32px; line-height: 1.35; }
+.card.enum .row .ln { grid-template-columns: 1fr auto; }
+.card.enum .row .val { font: 500 13px var(--mono); }
+.card.enum .row .lbl { font-size: 12px; color: var(--muted); }
+
+.app.focus .card:not(.hl) { opacity: .35; }
+.app.focus .edge:not(.hl) { opacity: .15; }
+.row.hl { background: var(--row-hl); }
+.edge .ln { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.edge .mk { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.edge circle { fill: var(--canvas); stroke: var(--line); stroke-width: 1.6; }
+.edge.enum .ln { stroke: var(--enum-line); stroke-dasharray: 5 4; stroke-width: 1.4; }
+.edge.enum .mk { stroke: var(--enum-line); stroke-width: 1.4; }
+.edge .hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; }
+.edge.hl .ln, .edge.hl .mk, .edge.hl circle { stroke: var(--line-hl); stroke-width: 2.2; }
+.edge.hl.enum .ln { stroke-dasharray: 6 4; }
+.edge { transition: opacity .15s; }
+
+.mini { position: absolute; right: 14px; bottom: 14px; width: 200px; height: 136px; background: var(--panel); border: 1px solid var(--rule); border-radius: 9px; box-shadow: var(--shadow); overflow: hidden; cursor: pointer; touch-action: none; }
+.mini svg { width: 100%; height: 100%; display: block; }
+.mini .vr { fill: rgba(36,86,184,.08); stroke: var(--accent); stroke-width: 1.5; }
+.tip { position: absolute; left: 14px; bottom: 14px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; font-size: 12px; color: var(--muted); box-shadow: var(--shadow); pointer-events: none; max-width: calc(100% - 250px); }
+.tip b { color: var(--fg); font-weight: 600; font-family: var(--mono); }
+
+@media (max-width: 820px) {
+  .bar { gap: 8px; }
+  .bar .sub, .zoomval, .sep { display: none; }
+  .bar h1 { font-size: 14px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tools { gap: 4px; }
+  .body { grid-template-columns: 1fr; }
+  .side { position: absolute; z-index: 20; top: 0; bottom: 0; left: 0; width: min(280px, 85vw); transform: translateX(-102%); transition: transform .2s; box-shadow: var(--shadow); }
+  .side.open { transform: none; }
+  .only-narrow { display: inline-flex; }
+  .hide-narrow { display: none; }
+  .mini { width: 140px; height: 96px; }
+  .tip { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .card, .edge, .side { transition: none; } }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <button class="btn only-narrow" id="menu" aria-label="Таблицы и легенда"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button>
+    <h1>ER-схема «АэроТочка»</h1>
+    <span class="sub">таблицы, связи и справочники базы интернет-магазина дронов · типы колонок — SQL</span>
+    <div class="tools">
+      <button class="btn" id="zout" aria-label="Уменьшить"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10"/></svg></button>
+      <span class="zoomval" id="zval">100%</span>
+      <button class="btn" id="zin" aria-label="Увеличить"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M8 3v10"/></svg></button>
+      <span class="sep"></span>
+      <button class="btn" id="fit" title="Показать всю схему (0)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg><span class="hide-narrow">Вся схема</span></button>
+      <button class="btn" id="enums" aria-pressed="true" title="Показать или скрыть справочники"><span>Enum</span></button>
+      <button class="btn hide-narrow" id="reset" title="Вернуть таблицы на исходные места">Сбросить раскладку</button>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="side" id="side">
+      <h2>Таблицы</h2>
+      <ul class="list" id="ltables"></ul>
+      <h2>Справочники (Enum)</h2>
+      <ul class="list" id="lenums"></ul>
+      <h2>Обозначения</h2>
+      <div class="legend" id="legend"></div>
+      <div class="hint"><b>Колесо или щипок</b> — масштаб.<br><b>Тяни фон</b> — двигать схему.<br><b>Тяни таблицу</b> — переставить.<br><b>Наведи</b> на таблицу, поле или линию — подсветятся связи. <b>Клик</b> закрепляет подсветку.</div>
+    </aside>
+    <div class="vp" id="vp">
+      <div class="world" id="world"><svg class="edges" id="edges" aria-hidden="true"></svg></div>
+      <div class="mini" id="mini" aria-label="Мини-карта"><svg id="minisvg"></svg></div>
+      <div class="tip" id="tip">Наведите на поле со связью, чтобы увидеть, куда она ведёт.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+"use strict";
+
+/* ---------- Модель ---------- */
+var TABLES = [
+  { id: "customer", title: "CUSTOMER", ru: "Покупатель", color: "--c-customer", x: 60, y: 60, w: 280, fields: [
+    { n: "id", t: "UUID", k: "PK" },
+    { n: "full_name", t: "VARCHAR" },
+    { n: "phone", t: "CHAR(12)", k: "UK", note: "формат +7XXXXXXXXXX" },
+    { n: "email", t: "VARCHAR", nl: true },
+    { n: "birth_date", t: "DATE", note: "для проверки 18+" },
+    { n: "created_at", t: "TIMESTAMP" } ] },
+  { id: "license", title: "LICENSE", ru: "Лицензия", color: "--c-license", x: 60, y: 440, w: 280, fields: [
+    { n: "id", t: "UUID", k: "PK" },
+    { n: "key", t: "CHAR(36)", k: "UK", note: "drl_ + uuid4 hex, генерирует сервер" },
+    { n: "customer_id", t: "UUID", k: "FK" },
+    { n: "rank", t: "FlightRank" },
+    { n: "status", t: "LicenseStatus" },
+    { n: "issued_at", t: "TIMESTAMP" },
+    { n: "valid_until", t: "DATE", note: "последний день действия" },
+    { n: "revoke_reason", t: "TEXT", nl: true, note: "обязательна при revoked" } ] },
+  { id: "drone", title: "DRONE", ru: "Дрон", color: "--c-drone", x: 500, y: 60, w: 310, fields: [
+    { n: "id", t: "UUID", k: "PK" },
+    { n: "sku", t: "VARCHAR", k: "UK" },
+    { n: "name", t: "VARCHAR(200)" },
+    { n: "manufacturer", t: "VARCHAR(100)" },
+    { n: "purpose", t: "DronePurpose" },
+    { n: "rank", t: "FlightRank" },
+    { n: "weight_g", t: "INTEGER", note: "граммы" },
+    { n: "max_flight_time_min", t: "INTEGER", note: "минуты" },
+    { n: "max_range_m", t: "INTEGER", note: "метры" },
+    { n: "has_camera", t: "BOOLEAN" },
+    { n: "price", t: "INTEGER", note: "копейки" },
+    { n: "status", t: "DroneStatus" },
+    { n: "customer_id", t: "UUID", k: "FK", nl: true, note: "владелец после покупки" },
+    { n: "sold_at", t: "TIMESTAMP", nl: true },
+    { n: "sold_price", t: "INTEGER", nl: true, note: "копейки, цена на момент покупки" },
+    { n: "sold_license_id", t: "UUID", k: "FK", nl: true, note: "лицензия, по которой куплен" },
+    { n: "created_at", t: "TIMESTAMP" },
+    { n: "updated_at", t: "TIMESTAMP" } ] },
+  { id: "part", title: "PART", ru: "Запчасть", color: "--c-part", x: 960, y: 60, w: 280, fields: [
+    { n: "id", t: "UUID", k: "PK" },
+    { n: "name", t: "VARCHAR(200)" },
+    { n: "purpose", t: "DronePurpose", note: "= purpose дрона" },
+    { n: "price", t: "INTEGER", note: "копейки" },
+    { n: "drone_id", t: "UUID", k: "FK", nl: true } ] }
+];
+var ENUMS = [
+  { id: "license_status", title: "LicenseStatus", ru: "", x: 60, y: 880, w: 220, values: [["active", "действует"], ["suspended", "приостановлена"], ["revoked", "отозвана"], ["expired", "истекла"]] },
+  { id: "flight_rank", title: "FlightRank", ru: "", x: 500, y: 930, w: 220, values: [["ROOKIE", "1 · Новичок"], ["PILOT", "2 · Пилот"], ["PRO", "3 · Профи"], ["ACE", "4 · Ас"]] },
+  { id: "drone_status", title: "DroneStatus", ru: "", x: 960, y: 420, w: 220, values: [["in_stock", "на складе"], ["sold", "продан"], ["withdrawn", "снят с продажи"]] },
+  { id: "drone_purpose", title: "DronePurpose", ru: "", x: 960, y: 640, w: 220, values: [["toy", ""], ["camera", ""], ["fpv", ""], ["agro", ""], ["cargo", ""], ["inspection", ""]] }
+];
+/* card: one — ровно один, zeroOne — ноль или один, many — ноль или много */
+var RELS = [
+  { a: ["customer", "id"], b: ["license", "customer_id"], ca: "one", cb: "many", side: "left", text: "у покупателя ноль или много лицензий, у лицензии ровно один владелец" },
+  { a: ["customer", "id"], b: ["drone", "customer_id"], ca: "zeroOne", cb: "many", text: "покупатель купил ноль или много дронов, у дрона ноль или один владелец" },
+  { a: ["license", "id"], b: ["drone", "sold_license_id"], ca: "zeroOne", cb: "many", text: "по лицензии куплено ноль или много дронов" },
+  { a: ["drone", "id"], b: ["part", "drone_id"], ca: "zeroOne", cb: "many", text: "у дрона ноль или много запчастей, запчасть привязана к одному дрону или ни к какому" }
+];
+
+var ENUM_BY_TYPE = {};
+ENUMS.forEach(function (e) { e.isEnum = true; e.color = "--c-enum"; ENUM_BY_TYPE[e.title] = e.id; });
+var ALL = TABLES.concat(ENUMS);
+var BY_ID = {}; ALL.forEach(function (t) { BY_ID[t.id] = t; });
+var DEFAULTS = {}; ALL.forEach(function (t) { DEFAULTS[t.id] = [t.x, t.y]; });
+
+var EDGES = RELS.map(function (r) { return { kind: "fk", a: r.a, b: r.b, ca: r.ca, cb: r.cb, side: r.side, text: r.text }; });
+TABLES.forEach(function (t) {
+  t.fields.forEach(function (f) {
+    var eid = ENUM_BY_TYPE[f.t];
+    if (eid) EDGES.push({ kind: "enum", a: [t.id, f.n], b: [eid, null], ca: null, cb: "one", text: t.title + "." + f.n + " принимает значения из " + f.t });
+  });
+});
+
+/* ---------- Состояние ---------- */
+var KEY = "aerotochka-er-layout-v3";
+var app = document.getElementById("app"), vp = document.getElementById("vp"), world = document.getElementById("world"), svg = document.getElementById("edges");
+var mini = document.getElementById("mini"), minisvg = document.getElementById("minisvg"), zval = document.getElementById("zval"), tip = document.getElementById("tip");
+var cam = { x: 0, y: 0, s: 1 };
+var showEnums = true;
+var cards = {};
+var hover = null, pinned = null;
+var MIN_S = 0.2, MAX_S = 2.5;
+
+try { var saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) ALL.forEach(function (t) { if (saved[t.id]) { t.x = saved[t.id][0]; t.y = saved[t.id][1]; } }); } catch (e) {}
+function save() { try { var o = {}; ALL.forEach(function (t) { o[t.id] = [t.x, t.y]; }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+
+/* ---------- Карточки ---------- */
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+function buildCard(t) {
+  var el = document.createElement("div");
+  el.className = "card" + (t.isEnum ? " enum" : "");
+  el.dataset.t = t.id;
+  el.style.width = t.w + "px";
+  el.style.setProperty("--c", "var(" + t.color + ")");
+  var h = '<div class="hd"><span class="tt">' + esc(t.title) + '</span>' + (t.isEnum ? '<span class="tag">enum</span>' : '<span class="ru">' + esc(t.ru) + '</span>') + '</div><div class="bd">';
+  if (t.isEnum) {
+    t.values.forEach(function (v) { h += '<div class="row" data-f="' + v[0] + '"><div class="ln"><span class="val">' + esc(v[0]) + '</span><span class="lbl">' + esc(v[1]) + '</span></div></div>'; });
+  } else {
+    t.fields.forEach(function (f) {
+      var isEnumT = !!ENUM_BY_TYPE[f.t];
+      h += '<div class="row" data-f="' + f.n + '"><div class="ln"><span class="k ' + (f.k ? "k-" + f.k : "") + '">' + (f.k || "") + '</span><span class="fn">' + esc(f.n) + '</span><span class="ft' + (isEnumT ? " enumt" : "") + '">' + esc(f.t) + (f.nl ? '<span class="nl">null</span>' : "") + '</span></div>' + (f.note ? '<div class="note">' + esc(f.note) + '</div>' : "") + '</div>';
+    });
+  }
+  el.innerHTML = h + "</div>";
+  world.appendChild(el);
+  cards[t.id] = el;
+  place(t);
+}
+function place(t) { var el = cards[t.id]; el.style.left = t.x + "px"; el.style.top = t.y + "px"; }
+function visible(id) { return showEnums || !BY_ID[id].isEnum; }
+
+/* ---------- Линии ---------- */
+var OUT = 30, LANE = 14;
+function anchor(ref) {
+  var t = BY_ID[ref[0]], el = cards[ref[0]];
+  var y;
+  if (ref[1]) { var row = el.querySelector('.row[data-f="' + ref[1] + '"]'); y = t.y + row.offsetTop + 15; }
+  else { var hd = el.querySelector(".hd"); y = t.y + hd.offsetHeight / 2; }
+  return { l: t.x, r: t.x + el.offsetWidth, y: y };
+}
+function geometry(e) {
+  var A = anchor(e.a), B = anchor(e.b), g = { e: e, sy: A.y, ty: B.y };
+  if (A.r + 2 * OUT <= B.l) { g.type = "opp"; g.sx = A.r; g.sd = 1; g.tx = B.l; g.td = -1; }
+  else if (B.r + 2 * OUT <= A.l) { g.type = "opp"; g.sx = A.l; g.sd = -1; g.tx = B.r; g.td = 1; }
+  else {
+    var side = e.side || (A.l > 800 ? "right" : "left");
+    g.type = "same";
+    if (side === "right") { g.sx = A.r; g.tx = B.r; g.sd = g.td = 1; g.ox = Math.max(g.sx, g.tx) + OUT; }
+    else { g.sx = A.l; g.tx = B.l; g.sd = g.td = -1; g.ox = Math.min(g.sx, g.tx) - OUT; }
+  }
+  if (g.type === "opp") { g.mid = (g.sx + g.tx) / 2; g.lo = Math.min(g.sx, g.tx) + OUT - 10; g.hi = Math.max(g.sx, g.tx) - OUT + 10; }
+  return g;
+}
+function assignLanes(gs) {
+  var groups = {};
+  gs.forEach(function (g) {
+    var key = g.type === "opp" ? "o" + Math.round(g.mid / 60) : (g.sd > 0 ? "r" : "l") + Math.round(g.ox / 60);
+    (groups[key] = groups[key] || []).push(g);
+  });
+  Object.keys(groups).forEach(function (k) {
+    var list = groups[k];
+    if (k[0] === "o") {
+      list.sort(function (p, q) { return (p.sy + p.ty) - (q.sy + q.ty); });
+      var n = list.length;
+      list.forEach(function (g, i) { g.mid = Math.max(g.lo, Math.min(g.hi, g.mid + (i - (n - 1) / 2) * LANE)); });
+    } else {
+      list.sort(function (p, q) { return Math.abs(p.sy - p.ty) - Math.abs(q.sy - q.ty); });
+      var dir = list[0].sd;
+      var base = dir > 0 ? Math.max.apply(null, list.map(function (g) { return g.ox; })) : Math.min.apply(null, list.map(function (g) { return g.ox; }));
+      list.forEach(function (g, i) { g.ox = base + dir * i * LANE; });
+    }
+  });
+}
+function points(g) {
+  if (g.type === "opp") {
+    if (Math.abs(g.sy - g.ty) < 0.5) return [[g.sx, g.sy], [g.tx, g.ty]];
+    return [[g.sx, g.sy], [g.mid, g.sy], [g.mid, g.ty], [g.tx, g.ty]];
+  }
+  return [[g.sx, g.sy], [g.ox, g.sy], [g.ox, g.ty], [g.tx, g.ty]];
+}
+function rpath(p, r) {
+  var d = "M" + p[0][0] + " " + p[0][1];
+  for (var i = 1; i < p.length - 1; i++) {
+    var a = p[i - 1], c = p[i], b = p[i + 1];
+    var l1 = Math.hypot(c[0] - a[0], c[1] - a[1]), l2 = Math.hypot(b[0] - c[0], b[1] - c[1]);
+    var rr = Math.min(r, l1 / 2, l2 / 2);
+    if (rr < 0.5) { d += " L" + c[0] + " " + c[1]; continue; }
+    var p1 = [c[0] - (c[0] - a[0]) / l1 * rr, c[1] - (c[1] - a[1]) / l1 * rr];
+    var p2 = [c[0] + (b[0] - c[0]) / l2 * rr, c[1] + (b[1] - c[1]) / l2 * rr];
+    d += " L" + p1[0] + " " + p1[1] + " Q" + c[0] + " " + c[1] + " " + p2[0] + " " + p2[1];
+  }
+  var z = p[p.length - 1];
+  return d + " L" + z[0] + " " + z[1];
+}
+function marker(x, y, d, type) {
+  var m = { d: "", c: null };
+  if (type === "one") m.d = "M" + (x + d * 8) + " " + (y - 7) + "V" + (y + 7) + "M" + (x + d * 13) + " " + (y - 7) + "V" + (y + 7);
+  else if (type === "zeroOne") { m.d = "M" + (x + d * 8) + " " + (y - 7) + "V" + (y + 7); m.c = [x + d * 18, y]; }
+  else if (type === "many") { m.d = "M" + x + " " + (y - 7) + "L" + (x + d * 13) + " " + y + "L" + x + " " + (y + 7) + "M" + x + " " + y + "H" + (x + d * 13); m.c = [x + d * 19, y]; }
+  return m;
+}
+function markerSvg(m) { return (m.d ? '<path class="mk" d="' + m.d + '"/>' : "") + (m.c ? '<circle r="4" cx="' + m.c[0] + '" cy="' + m.c[1] + '"/>' : ""); }
+
+var GEOS = [];
+function draw() {
+  var list = EDGES.filter(function (e) { return visible(e.a[0]) && visible(e.b[0]); });
+  GEOS = list.map(geometry);
+  assignLanes(GEOS);
+  var h = "";
+  GEOS.forEach(function (g, i) {
+    var e = g.e, d = rpath(points(g), 6);
+    h += '<g class="edge ' + e.kind + '" data-i="' + i + '"><path class="hit" d="' + d + '"/><path class="ln" d="' + d + '"/>' +
+      markerSvg(marker(g.sx, g.sy, g.sd, e.ca)) + markerSvg(marker(g.tx, g.ty, g.td, e.cb)) + "</g>";
+  });
+  // fk поверх enum
+  svg.innerHTML = h;
+  var fk = svg.querySelectorAll(".edge.fk"); for (var k = 0; k < fk.length; k++) svg.appendChild(fk[k]);
+  applyFocus();
+  drawMini();
+}
+
+/* ---------- Подсветка ---------- */
+function focusSets(f) {
+  if (!f) return null;
+  var edges = [], tables = {}, rows = [];
+  GEOS.forEach(function (g, i) {
+    var e = g.e, hit = false;
+    if (f.type === "table") hit = e.a[0] === f.id || e.b[0] === f.id;
+    else if (f.type === "field") hit = (e.a[0] === f.t && e.a[1] === f.f) || (e.b[0] === f.t && e.b[1] === f.f);
+    else if (f.type === "edge") hit = i === f.i;
+    if (hit) { edges.push(i); tables[e.a[0]] = 1; tables[e.b[0]] = 1; rows.push(e.a, e.b); }
+  });
+  if (f.type === "table") tables[f.id] = 1;
+  if (f.type === "field" && !edges.length) return null;
+  return { edges: edges, tables: tables, rows: rows };
+}
+function applyFocus() {
+  var f = hover || pinned, st = focusSets(f);
+  app.classList.toggle("focus", !!st);
+  Object.keys(cards).forEach(function (id) { cards[id].classList.toggle("hl", !!(st && st.tables[id])); });
+  var es = svg.querySelectorAll(".edge");
+  for (var i = 0; i < es.length; i++) es[i].classList.toggle("hl", !!(st && st.edges.indexOf(+es[i].dataset.i) >= 0));
+  var old = world.querySelectorAll(".row.hl"); for (var j = 0; j < old.length; j++) old[j].classList.remove("hl");
+  if (st) st.rows.forEach(function (r) { if (!r[1]) return; var el = cards[r[0]].querySelector('.row[data-f="' + r[1] + '"]'); if (el) el.classList.add("hl"); });
+  if (st && f.type !== "table" && st.edges.length) {
+    tip.innerHTML = st.edges.map(function (i) { var e = GEOS[i].e; return "<b>" + BY_ID[e.a[0]].title + "." + e.a[1] + "</b> → <b>" + BY_ID[e.b[0]].title + (e.b[1] ? "." + e.b[1] : "") + "</b>: " + esc(e.text); }).join("<br>");
+  } else if (st && f.type === "table") {
+    tip.innerHTML = "<b>" + BY_ID[f.id].title + "</b>: связей — " + st.edges.length;
+  } else tip.textContent = "Наведите на поле со связью, чтобы увидеть, куда она ведёт.";
+  var items = document.querySelectorAll(".list button");
+  for (var q = 0; q < items.length; q++) items[q].classList.toggle("on", !!(pinned && pinned.type === "table" && pinned.id === items[q].dataset.t));
+}
+world.addEventListener("pointerover", function (ev) {
+  if (ev.pointerType !== "mouse" || drag) return;
+  var edge = ev.target.closest(".edge"), row = ev.target.closest(".row"), card = ev.target.closest(".card");
+  var f = null;
+  if (edge) f = { type: "edge", i: +edge.dataset.i };
+  else if (row && card) { f = { type: "field", t: card.dataset.t, f: row.dataset.f }; if (!focusSets(f)) f = { type: "table", id: card.dataset.t }; }
+  else if (card) f = { type: "table", id: card.dataset.t };
+  var key = JSON.stringify(f);
+  if (key !== JSON.stringify(hover)) { hover = f; applyFocus(); }
+});
+world.addEventListener("pointerleave", function () { if (hover) { hover = null; applyFocus(); } });
+vp.addEventListener("pointerover", function (ev) { if (ev.target === vp && hover) { hover = null; applyFocus(); } });
+
+/* ---------- Камера ---------- */
+function clampS(s) { return Math.max(MIN_S, Math.min(MAX_S, s)); }
+function applyCam() {
+  world.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.s + ")";
+  var g = 24 * cam.s;
+  vp.style.backgroundSize = g + "px " + g + "px";
+  vp.style.backgroundPosition = cam.x + "px " + cam.y + "px";
+  zval.textContent = Math.round(cam.s * 100) + "%";
+  drawMini();
+}
+function zoomAt(f, cx, cy) {
+  var ns = clampS(cam.s * f), k = ns / cam.s;
+  cam.x = cx - (cx - cam.x) * k; cam.y = cy - (cy - cam.y) * k; cam.s = ns; applyCam();
+}
+var anim = null;
+function animateTo(t) {
+  if (anim) cancelAnimationFrame(anim);
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { cam = t; applyCam(); return; }
+  var from = { x: cam.x, y: cam.y, s: cam.s }, t0 = performance.now(), D = 320;
+  (function step(now) {
+    var p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+    cam = { x: from.x + (t.x - from.x) * e, y: from.y + (t.y - from.y) * e, s: from.s + (t.s - from.s) * e };
+    applyCam();
+    anim = p < 1 ? requestAnimationFrame(step) : null;
+  })(t0);
+}
+function bounds() {
+  var b = null;
+  ALL.forEach(function (t) {
+    if (!visible(t.id)) return;
+    var el = cards[t.id], r = [t.x, t.y, t.x + el.offsetWidth, t.y + el.offsetHeight];
+    b = b ? [Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.max(b[2], r[2]), Math.max(b[3], r[3])] : r;
+  });
+  return b;
+}
+function fit(animate) {
+  var b = bounds(), W = vp.clientWidth, H = vp.clientHeight, pad = 50;
+  var s = clampS(Math.min((W - 2 * pad) / (b[2] - b[0]), (H - 2 * pad) / (b[3] - b[1]), 1.1));
+  var t = { s: s, x: (W - (b[2] - b[0]) * s) / 2 - b[0] * s, y: (H - (b[3] - b[1]) * s) / 2 - b[1] * s };
+  if (animate) animateTo(t); else { cam = t; applyCam(); }
+}
+function focusTable(id) {
+  var t = BY_ID[id], el = cards[id], W = vp.clientWidth, H = vp.clientHeight;
+  var s = clampS(Math.max(cam.s, Math.min(1, (H - 80) / el.offsetHeight)));
+  animateTo({ s: s, x: W / 2 - (t.x + el.offsetWidth / 2) * s, y: H / 2 - (t.y + el.offsetHeight / 2) * s });
+  pinned = { type: "table", id: id }; applyFocus();
+}
+
+/* ---------- Мышь, тач ---------- */
+var pointers = new Map(), drag = null, pinch = null;
+function rel(ev) { var r = vp.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; }
+vp.addEventListener("pointerdown", function (ev) {
+  if (ev.target.closest(".mini")) return;
+  if (ev.button !== 0 && ev.pointerType === "mouse") return;
+  vp.setPointerCapture(ev.pointerId);
+  pointers.set(ev.pointerId, rel(ev));
+  if (pointers.size === 2) {
+    if (drag && drag.card) drag.el.classList.remove("dragging");
+    drag = null;
+    var ps = Array.from(pointers.values());
+    pinch = { d: Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), m: { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 } };
+    return;
+  }
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  var card = ev.target.closest(".card"), p = rel(ev);
+  if (card) { var t = BY_ID[card.dataset.t]; drag = { card: t, el: card, p0: p, x0: t.x, y0: t.y, moved: false }; }
+  else drag = { card: null, p0: p, x0: cam.x, y0: cam.y, moved: false };
+});
+vp.addEventListener("pointermove", function (ev) {
+  if (!pointers.has(ev.pointerId)) return;
+  var p = rel(ev); pointers.set(ev.pointerId, p);
+  if (pinch && pointers.size === 2) {
+    var ps = Array.from(pointers.values());
+    var d = Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y), m = { x: (ps[0].x + ps[1].x) / 2, y: (ps[0].y + ps[1].y) / 2 };
+    cam.x += m.x - pinch.m.x; cam.y += m.y - pinch.m.y;
+    zoomAt(d / pinch.d, m.x, m.y);
+    pinch = { d: d, m: m };
+    return;
+  }
+  if (!drag) return;
+  var dx = p.x - drag.p0.x, dy = p.y - drag.p0.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 4) {
+    drag.moved = true;
+    if (drag.card) { drag.el.classList.add("dragging"); hover = null; } else vp.classList.add("panning");
+  }
+  if (!drag.moved) return;
+  if (drag.card) { drag.card.x = drag.x0 + dx / cam.s; drag.card.y = drag.y0 + dy / cam.s; place(drag.card); draw(); }
+  else { cam.x = drag.x0 + dx; cam.y = drag.y0 + dy; applyCam(); }
+});
+function endPointer(ev) {
+  if (!pointers.has(ev.pointerId)) return;
+  pointers.delete(ev.pointerId);
+  if (pinch) { if (pointers.size < 2) pinch = null; drag = null; return; }
+  if (!drag) return;
+  if (drag.card) {
+    drag.el.classList.remove("dragging");
+    if (drag.moved) { drag.card.x = Math.round(drag.card.x / 10) * 10; drag.card.y = Math.round(drag.card.y / 10) * 10; place(drag.card); draw(); save(); }
+    else {
+      var id = drag.card.id;
+      pinned = pinned && pinned.type === "table" && pinned.id === id ? null : { type: "table", id: id };
+      applyFocus();
+    }
+  } else {
+    vp.classList.remove("panning");
+    if (!drag.moved) {
+      var edge = ev.target && ev.target.closest && ev.target.closest(".edge");
+      pinned = edge ? { type: "edge", i: +edge.dataset.i } : null;
+      applyFocus();
+    }
+  }
+  drag = null;
+}
+vp.addEventListener("pointerup", endPointer);
+vp.addEventListener("pointercancel", endPointer);
+vp.addEventListener("wheel", function (ev) {
+  ev.preventDefault();
+  var p = rel(ev), dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaY;
+  var k = ev.ctrlKey ? 0.01 : 0.0018;
+  zoomAt(Math.exp(-dy * k), p.x, p.y);
+}, { passive: false });
+
+/* ---------- Мини-карта ---------- */
+var miniState = null;
+function drawMini() {
+  var b = bounds(); if (!b) return;
+  var W = mini.clientWidth, H = mini.clientHeight, pad = 8;
+  var bw = b[2] - b[0], bh = b[3] - b[1];
+  var vx = -cam.x / cam.s, vy = -cam.y / cam.s, vw = vp.clientWidth / cam.s, vh = vp.clientHeight / cam.s;
+  var ux0 = Math.min(b[0], vx), uy0 = Math.min(b[1], vy), ux1 = Math.max(b[2], vx + vw), uy1 = Math.max(b[3], vy + vh);
+  var m = Math.min((W - 2 * pad) / (ux1 - ux0), (H - 2 * pad) / (uy1 - uy0));
+  var ox = pad + ((W - 2 * pad) - (ux1 - ux0) * m) / 2 - ux0 * m, oy = pad + ((H - 2 * pad) - (uy1 - uy0) * m) / 2 - uy0 * m;
+  miniState = { m: m, ox: ox, oy: oy };
+  var h = "";
+  ALL.forEach(function (t) {
+    if (!visible(t.id)) return;
+    var el = cards[t.id];
+    h += '<rect x="' + (ox + t.x * m) + '" y="' + (oy + t.y * m) + '" width="' + (el.offsetWidth * m) + '" height="' + (el.offsetHeight * m) + '" rx="2" fill="var(' + t.color + ')" opacity="' + (t.isEnum ? 0.45 : 0.8) + '"/>';
+  });
+  h += '<rect class="vr" x="' + (ox + vx * m) + '" y="' + (oy + vy * m) + '" width="' + (vw * m) + '" height="' + (vh * m) + '" rx="3"/>';
+  minisvg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  minisvg.innerHTML = h;
+}
+function miniMove(ev) {
+  if (!miniState) return;
+  var r = mini.getBoundingClientRect();
+  var wx = (ev.clientX - r.left - miniState.ox) / miniState.m, wy = (ev.clientY - r.top - miniState.oy) / miniState.m;
+  cam.x = vp.clientWidth / 2 - wx * cam.s; cam.y = vp.clientHeight / 2 - wy * cam.s; applyCam();
+}
+var miniDown = false;
+mini.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); miniDown = true; mini.setPointerCapture(ev.pointerId); if (anim) { cancelAnimationFrame(anim); anim = null; } miniMove(ev); });
+mini.addEventListener("pointermove", function (ev) { if (miniDown) miniMove(ev); });
+mini.addEventListener("pointerup", function () { miniDown = false; });
+mini.addEventListener("pointercancel", function () { miniDown = false; });
+
+/* ---------- Панель и кнопки ---------- */
+function c(id) { return document.getElementById(id); }
+function center() { return { x: vp.clientWidth / 2, y: vp.clientHeight / 2 }; }
+c("zin").onclick = function () { var p = center(); zoomAt(1.25, p.x, p.y); };
+c("zout").onclick = function () { var p = center(); zoomAt(0.8, p.x, p.y); };
+c("fit").onclick = function () { fit(true); };
+c("reset").onclick = function () {
+  ALL.forEach(function (t) { t.x = DEFAULTS[t.id][0]; t.y = DEFAULTS[t.id][1]; place(t); });
+  try { localStorage.removeItem(KEY); } catch (e) {}
+  draw(); fit(true);
+};
+c("enums").onclick = function () {
+  showEnums = !showEnums; this.setAttribute("aria-pressed", showEnums);
+  ENUMS.forEach(function (e) { cards[e.id].style.display = showEnums ? "" : "none"; });
+  if (pinned && pinned.type === "table" && !visible(pinned.id)) pinned = null;
+  hover = null; draw(); fit(true);
+};
+c("menu").onclick = function () { c("side").classList.toggle("open"); };
+document.addEventListener("keydown", function (ev) {
+  if (ev.target.closest && ev.target.closest("input, textarea")) return;
+  var p = center();
+  if (ev.key === "+" || ev.key === "=") zoomAt(1.2, p.x, p.y);
+  else if (ev.key === "-" || ev.key === "_") zoomAt(1 / 1.2, p.x, p.y);
+  else if (ev.key === "0") fit(true);
+  else if (ev.key === "Escape") { pinned = null; applyFocus(); }
+  else if (ev.key.indexOf("Arrow") === 0) {
+    var st = 60; cam.x += ev.key === "ArrowLeft" ? st : ev.key === "ArrowRight" ? -st : 0; cam.y += ev.key === "ArrowUp" ? st : ev.key === "ArrowDown" ? -st : 0; applyCam();
+  } else return;
+  ev.preventDefault();
+});
+function listItem(t) {
+  var li = document.createElement("li"), n = t.isEnum ? t.values.length : t.fields.length;
+  li.innerHTML = '<button data-t="' + t.id + '"><span class="dot" style="background:var(' + t.color + ')"></span><span><span class="nm">' + esc(t.title) + '</span>' + (t.ru ? '<span class="ru">' + esc(t.ru) + '</span>' : "") + '</span><span class="cnt">' + n + '</span></button>';
+  li.firstChild.onclick = function () {
+    if (!visible(t.id)) c("enums").onclick.call(c("enums"));
+    focusTable(t.id); c("side").classList.remove("open");
+  };
+  return li;
+}
+TABLES.forEach(function (t) { c("ltables").appendChild(listItem(t)); });
+ENUMS.forEach(function (t) { c("lenums").appendChild(listItem(t)); });
+(function legend() {
+  var L = [
+    ["one", "ровно один", "fk"], ["zeroOne", "ноль или один", "fk"], ["many", "ноль или много", "fk"], [null, "значение из справочника", "enum"]
+  ];
+  var h = "";
+  L.forEach(function (l) {
+    var m = l[0] ? marker(56, 9, -1, l[0]) : { d: "", c: null };
+    h += '<div class="li"><svg viewBox="0 0 58 18"><g class="edge ' + l[2] + '"><path class="ln" d="M2 9H56"/>' + markerSvg(m) + '</g></svg><span>' + l[1] + '</span></div>';
+  });
+  h += '<div class="li"><span class="k k-PK" style="font:600 9.5px var(--mono);border-radius:4px;padding:1px 6px;justify-self:start">PK</span><span>первичный ключ</span></div>';
+  h += '<div class="li"><span class="k k-FK" style="font:600 9.5px var(--mono);border-radius:4px;padding:1px 6px;justify-self:start">FK</span><span>внешний ключ</span></div>';
+  h += '<div class="li"><span class="k k-UK" style="font:600 9.5px var(--mono);border-radius:4px;padding:1px 6px;justify-self:start">UK</span><span>уникальное значение</span></div>';
+  h += '<div class="li"><span class="row" style="border:0;padding:0"><span class="nl" style="font:600 9.5px var(--sans);color:var(--faint);border:1px solid var(--rule);border-radius:4px;padding:0 4px">null</span></span><span>может быть пустым</span></div>';
+  c("legend").innerHTML = h;
+})();
+
+/* ---------- Старт ---------- */
+ALL.forEach(buildCard);
+var started = false;
+function start() { if (started) return; started = true; draw(); fit(false); }
+if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { started ? draw() : start(); }); setTimeout(start, 1200); } else start();
+var rz; window.addEventListener("resize", function () { clearTimeout(rz); rz = setTimeout(function () { drawMini(); }, 100); });
+})();
+</script>
+</body>
+</html>

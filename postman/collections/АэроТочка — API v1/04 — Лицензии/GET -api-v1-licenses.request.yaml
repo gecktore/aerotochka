@@ -1,0 +1,15 @@
+$kind: http-request
+name: GET /api/v1/licenses
+description: Список лицензий с фильтрами. Статус учитывает фактическое истечение срока.
+url: "{{baseUrl}}/api/v1/licenses?customer_id={{customerId}}&status=active&limit=20&offset=0"
+method: GET
+queryParams:
+  customer_id: "{{customerId}}"
+  status: active
+  limit: "20"
+  offset: "0"
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 200', function () { pm.response.to.have.status(200); });
+    language: text/javascript
+order: 2000

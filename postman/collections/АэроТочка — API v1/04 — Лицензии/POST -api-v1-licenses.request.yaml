@@ -1,0 +1,22 @@
+$kind: http-request
+name: POST /api/v1/licenses
+description: Выдать лицензию или повысить ранг. Учитывается дневной лимит 3 лицензии на весь магазин.
+url: "{{baseUrl}}/api/v1/licenses"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "customer_id": "{{customerId}}",
+      "rank": "PRO"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP 201', function () { pm.response.to.have.status(201); });
+      const data = pm.response.json();
+      pm.collectionVariables.set('licenseId', data['id']);
+    language: text/javascript
+order: 1000

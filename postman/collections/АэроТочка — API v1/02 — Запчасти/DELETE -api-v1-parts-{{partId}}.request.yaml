@@ -1,0 +1,10 @@
+$kind: http-request
+name: DELETE /api/v1/parts/{{partId}}
+description: Удалить запчасть. Успешный ответ — 204 без тела.
+url: "{{baseUrl}}/api/v1/parts/{{partId}}"
+method: DELETE
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP 204', function () { pm.response.to.have.status(204); });
+    language: text/javascript
+order: 5000
